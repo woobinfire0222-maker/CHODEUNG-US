@@ -51,9 +51,9 @@
 <div class="titleLayout">
 <div class="menu"><div class="eyebrow">A SOCIAL DEDUCTION SPACE ADVENTURE</div><h1 class="logo">초등<span>US</span></h1><p class="tagline">우리 중 누군가는 다른 목적을 가지고 있다.</p>
 <nav class="menuList">
-<button type="button" class="menuBtn primary" id="playBtn" onclick="window.__chodeungMenuAction('play')"><span class="btnLeft"><span class="btnIcon">◈</span>로컬 플레이</span><span class="arrow">›</span></button>
-<button type="button" class="menuBtn" id="settingsBtn" onclick="window.__chodeungMenuAction('settings')"><span class="btnLeft"><span class="btnIcon">⚙</span>게임 설정</span><span class="arrow">›</span></button>
-<button type="button" class="menuBtn" id="howBtn" onclick="window.__chodeungMenuAction('how')"><span class="btnLeft"><span class="btnIcon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn primary" id="playBtn"><span class="btnLeft"><span class="btnIcon">◈</span>로컬 플레이</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn" id="settingsBtn"><span class="btnLeft"><span class="btnIcon">⚙</span>게임 설정</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn" id="howBtn"><span class="btnLeft"><span class="btnIcon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
 </nav><div class="titleFoot"><span>CHODEUNG US <strong>LOCAL</strong></span><span>v0.4.0</span></div></div>
 <div class="titleArt" aria-hidden="true"><div class="ship"><div class="shipWindow"></div></div>
 <div class="crewArt a" style="--s1:#ff9b80;--s2:#e75d58;--s3:#9b343d"><div class="suitBack"></div><div class="suitBody"></div><div class="visor"></div></div>
@@ -224,7 +224,7 @@ function musicOn(){if(musicTimer||!cfg.musicOn||cfg.music<=0)return;try{audio=au
 function musicOff(){if(musicTimer){clearInterval(musicTimer);musicTimer=0}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2000)}
 function show(id){const el=$('#'+id);if(!el)return;el.inert=false;el.removeAttribute('aria-hidden');el.classList.add('show');el.style.setProperty('display','grid','important');const first=el.querySelector('button:not([disabled]),input:not([disabled]),select:not([disabled])');if(first)requestAnimationFrame(()=>{if(el.classList.contains('show'))first.focus({preventScroll:true})})}function hide(id){const el=$('#'+id);if(!el)return;if(el.contains(document.activeElement)){document.activeElement.blur()}el.inert=true;el.classList.remove('show');el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true')}
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.dataset.close));
+
 function resizeStage(){scale=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform='translate(-50%,-50%) scale('+scale+')'}window.addEventListener('resize',resizeStage);resizeStage();
 function inRect(x,y,r){return x>=r.x&&y>=r.y&&x<=r.x+r.w&&y<=r.y+r.h}
 function onFloor(x,y){return ROOMS.some(r=>inRect(x,y,r))||HALLS.some(r=>inRect(x,y,r))}
@@ -357,7 +357,7 @@ function update(dt){if(!game||game.mode!=='playing')return;game.time+=dt;const p
 if(!vented){let dx=0,dy=0;if(keys.w||keys.arrowup)dy--;if(keys.s||keys.arrowdown)dy++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const step=cfg.speed*dt,nx=p.x+dx*step,ny=p.y+dy*step;if(p.ghost){p.x=clamp(nx,20,MW-20);p.y=clamp(ny,20,MH-20)}else{let moved=false;if(canMove(nx,p.y,15)){p.x=nx;moved=true}if(canMove(p.x,ny,15)){p.y=ny;moved=true}if(moved){p.dir=Math.atan2(dy,dx);p.walk+=dt*cfg.speed*.06;p.lastStep+=dt;if(p.lastStep>.32){p.lastStep=0;sound(125,.025,'sine',.025)}}}}
 if(p.killCd>0&&!vented)p.killCd=Math.max(0,p.killCd-dt);
 for(const a of game.actors){if(a.id===0)continue;if(a.ghost)updateGhost(a,dt);else if(a.alive)updateAI(a,dt)}
-for(const a of game.actors){if(a.id===0||!a.alive||a.ghost)continue;const sees=game.player.ghost||(dist(a,game.player)<Math.min(game.vision*.48,440)&&rayVisible(game.player,a));a.sight+=( (sees?1:0)-a.sight )*Math.min(1,dt*7)}
+for(const a of game.actors){if(a.id===0||!a.alive||a.ghost)continue;const sees=game.player.ghost||(dist(a,game.player)<game.vision*1.18&&rayVisible(game.player,a));a.sight+=( (sees?1:0)-a.sight )*Math.min(1,dt*7)}
 aiObserve();if(game.mode!=='playing')return;updateSabotage(dt);
 if(cfg.sabotage&&game.actors.some(a=>a.alive&&a.role==='impostor')&&!game.sabotage&&game.sabotageCd<=0&&game.time>32&&Math.random()<dt*.0028)sabotage(['lights','reactor','oxygen','comms'][rand(4)],null);
 if(p.ghost&&keys.e){const n=nearestPlayerTask();if(n&&n.d<65)openTask(n.t)}
