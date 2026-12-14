@@ -13,7 +13,8 @@ function snapshot(r){return{code:r.code,hostId:r.hostId,maxPlayers:r.maxPlayers,
 function broadcast(r,type='room_state',data={}){const payload={type,...data,room:snapshot(r)};for(const p of r.players.values())send(p.ws,type,payload)}
 function remove(peer){
  if(!peer.roomCode)return;
- const r=rooms.get(peer.roomCode);if(!r)return;
+ const code=peer.roomCode;peer.roomCode=null;
+ const r=rooms.get(code);if(!r)return;
  const wasHost=r.hostId===peer.id;
  r.players.delete(peer.id);
  if(!r.players.size)rooms.delete(r.code);
