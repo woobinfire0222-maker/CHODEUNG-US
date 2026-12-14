@@ -207,7 +207,7 @@ comms:[{id:'comms',x:270,y:1625,name:'통신실 패널'}],
 reactor:[{id:'reactorL',x:150,y:790,name:'원자로 왼쪽 패널'},{id:'reactorR',x:380,y:790,name:'원자로 오른쪽 패널'}],
 oxygen:[{id:'oxygenA',x:2390,y:770,name:'산소실 키패드'},{id:'oxygenB',x:1790,y:550,name:'식당 산소 키패드'}]
 };
-const CAMERAS=[{x:1110,y:720,name:'식당 복도'},{x:1510,y:800,name:'관리실 연결로'},{x:760,y:1510,name:'전기실 복도'},{x:2450,y:900,name:'항해실 복도'}];
+const CAMERAS=[{x:930,y:650,name:'의무실 연결 복도'},{x:1510,y:800,name:'식당-관리실 복도'},{x:900,y:1620,name:'저장고 연결 복도'},{x:2300,y:580,name:'무기고 연결 복도'}];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=n=>Math.floor(Math.random()*n),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function loadCfg(){try{return Object.assign({},DEFAULT,JSON.parse(localStorage.getItem('chodeung-v4')||'{}'))}catch(e){return Object.assign({},DEFAULT)}}
 function saveCfg(){try{localStorage.setItem('chodeung-v4',JSON.stringify(cfg))}catch(e){}}
