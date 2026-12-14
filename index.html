@@ -254,7 +254,7 @@ function nearestPlayerTask(){return game.tasks.filter(t=>t.owner===0&&!t.done).m
 function nearestVent(a){return VENTS.map(v=>({v,d:dist(a,v)})).sort((x,y)=>x.d-y.d)[0]}
 function nearestBody(a){return game.actors.filter(x=>x.body&&!x.reported).map(x=>({a:x,d:dist(a,x)})).sort((x,y)=>x.d-y.d)[0]}
 function interact(){if(!game||game.mode!=='playing'||vented)return;const a=game.player;if(game.sabotage&&game.role==='crew'&&a.alive&&!a.ghost){const rp=nearestRepair(a);if(rp&&rp.d<90){openRepair();return}}
-const emergency={x:1560,y:405};if(game.emergencyLeft>0&&dist(a,emergency)<135){beginMeeting('긴급 회의 버튼이 눌렸어.',null);return}
+const emergency={x:1560,y:405};if(a.alive&&game.emergencyLeft>0&&dist(a,emergency)<135){beginMeeting('긴급 회의 버튼이 눌렸어.',null);return}
 if(game.role==='impostor'){const vent=nearestVent(a);if(vent&&vent.d<55){startVent();return}if(dist(a,{x:930,y:1050})<100){openCCTV();return}toast('Q 행동 · V 벤트 · M 사보타주');return}
 const n=nearestPlayerTask();if(n&&n.d<78){openTask(n.t);return}
 if(dist(a,{x:930,y:1050})<100){openCCTV();return}
