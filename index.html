@@ -37,10 +37,11 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* Keep title-menu controls above every decorative layer. */
-#title .titleLayout{position:relative;z-index:20;pointer-events:none}
-#title .menu{position:relative;z-index:21;pointer-events:auto}
-#title .menu *{pointer-events:auto}
-#title .titleArt,#title .planet,#title .stars,#title:before{pointer-events:none}
+#title .titleLayout{position:relative!important;z-index:999!important;pointer-events:auto!important}
+#title .menu{position:relative!important;z-index:1000!important;pointer-events:auto!important}
+#title .menuList,#title .menuBtn,#title .menu *{pointer-events:auto!important}
+#title .menuBtn{position:relative;z-index:1001;touch-action:manipulation}
+#title .titleArt,#title .planet,#title .stars,#title:before{pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -50,9 +51,9 @@
 <div class="titleLayout">
 <div class="menu"><div class="eyebrow">A SOCIAL DEDUCTION SPACE ADVENTURE</div><h1 class="logo">초등<span>US</span></h1><p class="tagline">우리 중 누군가는 다른 목적을 가지고 있다.</p>
 <nav class="menuList">
-<button class="menuBtn primary" id="playBtn"><span class="btnLeft"><span class="btnIcon">◈</span>로컬 플레이</span><span class="arrow">›</span></button>
-<button class="menuBtn" id="settingsBtn"><span class="btnLeft"><span class="btnIcon">⚙</span>게임 설정</span><span class="arrow">›</span></button>
-<button class="menuBtn" id="howBtn"><span class="btnLeft"><span class="btnIcon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn primary" id="playBtn" onclick="window.__chodeungMenuAction('play')"><span class="btnLeft"><span class="btnIcon">◈</span>로컬 플레이</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn" id="settingsBtn" onclick="window.__chodeungMenuAction('settings')"><span class="btnLeft"><span class="btnIcon">⚙</span>게임 설정</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn" id="howBtn" onclick="window.__chodeungMenuAction('how')"><span class="btnLeft"><span class="btnIcon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
 </nav><div class="titleFoot"><span>CHODEUNG US <strong>LOCAL</strong></span><span>v0.4.0</span></div></div>
 <div class="titleArt" aria-hidden="true"><div class="ship"><div class="shipWindow"></div></div>
 <div class="crewArt a" style="--s1:#ff9b80;--s2:#e75d58;--s3:#9b343d"><div class="suitBack"></div><div class="suitBody"></div><div class="visor"></div></div>
@@ -252,7 +253,7 @@ function hexRGB(hex){const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)
 $('#begin').onclick=()=>{hide('roleModal');game.mode='playing';resumeLoop();if(cfg.musicOn)musicOn();toast(game.role==='impostor'?'방해자야. 들키지 마.':'임무를 시작해.')}
 function loadForm(){for(const[k,id]of Object.entries({ai:'aiCount',imps:'impCount',role:'playerRole',difficulty:'difficulty',tasks:'taskCountSetting',vision:'vision',killCd:'killCooldown',speed:'speed',meetings:'meetings',sfx:'sfxVolume',music:'musicVolume'}))$('#'+id).value=cfg[k];$('#sabotageEnabled').checked=cfg.sabotage;$('#musicEnabled').checked=cfg.musicOn}
 function saveForm(){cfg.ai=+$('#aiCount').value;cfg.imps=+$('#impCount').value;cfg.role=$('#playerRole').value;cfg.difficulty=$('#difficulty').value;cfg.tasks=+$('#taskCountSetting').value;cfg.vision=+$('#vision').value;cfg.killCd=+$('#killCooldown').value;cfg.speed=+$('#speed').value;cfg.meetings=+$('#meetings').value;cfg.sfx=+$('#sfxVolume').value;cfg.music=+$('#musicVolume').value;cfg.sabotage=$('#sabotageEnabled').checked;cfg.musicOn=$('#musicEnabled').checked;cfg.imps=Math.min(cfg.imps,Math.floor((cfg.ai+1)/3));saveCfg();hide('configModal');if(cfg.musicOn)musicOn();else musicOff();sound(700,.1,'sine',.07)}
-$('#playBtn').onclick=()=>{loadForm();show('configModal');$('#saveConfig').dataset.launch='1';sound(470,.07)};$('#settingsBtn').onclick=()=>{loadForm();show('configModal');$('#saveConfig').dataset.launch='0'};$('#howBtn').onclick=()=>show('howModal');$('#saveConfig').onclick=()=>{const launch=$('#saveConfig').dataset.launch==='1';saveForm();if(launch)startGame();else toast('설정을 저장했어.')};
+window.__chodeungMenuAction=(action)=>{if(action==='play'){loadForm();show('configModal');$('#saveConfig').dataset.launch='1';sound(470,.07)}else if(action==='settings'){loadForm();show('configModal');$('#saveConfig').dataset.launch='0'}else if(action==='how'){show('howModal')}};$('#saveConfig').onclick=()=>{const launch=$('#saveConfig').dataset.launch==='1';saveForm();if(launch)startGame();else toast('설정을 저장했어.')};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='ventModal'){exitVent();return}hide(b.dataset.close);if(b.dataset.close==='configModal')$('#saveConfig').dataset.launch='0'}));
 function hideAll(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'))}
 function updateHUD(){if(!game)return;const completed=game.tasks.filter(t=>t.done).length,total=game.tasks.length,p=total?completed/total:0;$('#taskBar').style.width=(p*100)+'%';$('#taskPercent').textContent=Math.round(p*100)+'%';$('#taskCount').textContent=completed+' / '+total;$('#roleTag').innerHTML='역할 <strong>'+(game.role==='impostor'?'방해자':game.player.ghost?'유령':'크루원')+'</strong>';const list=game.tasks.filter(t=>t.owner===0);$('#myTasks').innerHTML=list.length?list.map(t=>'<div class="taskLine"><span>'+t.station.name+'</span><em>'+(t.done?'완료':'미완료')+'</em></div>').join(''):'<div class="taskLine">임무 없음</div>';$('#killBtn').style.display=game.role==='impostor'&&!game.player.ghost?'flex':'none';$('#sabotageBtn').style.display=game.role==='impostor'?'flex':'none';$('#ventBtn').style.display=game.role==='impostor'&&game.player.alive?'flex':'none';$('#killBtn').disabled=game.role==='impostor'&&game.player.killCd>0;$('#killBtn').innerHTML='<b>Q</b>'+(game.player.killCd>0?Math.ceil(game.player.killCd)+'초':'행동');$('#reportBtn').disabled=!game.player.alive||game.player.ghost;$('#useBtn').disabled=!game.player.alive&&!game.player.ghost}
