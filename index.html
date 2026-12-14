@@ -376,7 +376,7 @@ function startOnlineGame(detail){
  cfg.imps=clamp(+settings.impostors||1,1,Math.min(4,Math.max(1,Math.floor(roster.length/3))));
  cfg.tasks=clamp(+settings.taskCount||5,1,10);cfg.vision=clamp(+settings.vision||360,220,480);
  cfg.killCd=clamp(+settings.killCooldown||25,10,60);cfg.speed=clamp(+settings.speed||220,140,320);
- cfg.meetings=clamp(+settings.emergencyMeetings||1,0,5);cfg.discussionTime=clamp(Number.isFinite(+settings.discussionTime)?+settings.discussionTime:15,0,120);cfg.votingTime=clamp(Number.isFinite(+settings.votingTime)?+settings.votingTime:120,15,300);cfg.voteChanges=clamp(Number.isFinite(+settings.voteChanges)?+settings.voteChanges:1,0,10);cfg.sabotage=settings.sabotage!==false;
+ cfg.meetings=clamp(Number.isFinite(+settings.emergencyMeetings)?+settings.emergencyMeetings:1,0,5);cfg.discussionTime=clamp(Number.isFinite(+settings.discussionTime)?+settings.discussionTime:15,0,120);cfg.votingTime=clamp(Number.isFinite(+settings.votingTime)?+settings.votingTime:120,15,300);cfg.voteChanges=clamp(Number.isFinite(+settings.voteChanges)?+settings.voteChanges:1,0,10);cfg.sabotage=settings.sabotage!==false;
  cfg.difficulty=['easy','normal','hard'].includes(settings.difficulty)?settings.difficulty:'normal';
  const seededRandom=(seed)=>{let t=seed>>>0;return()=>{t+=0x6D2B79F5;let x=t;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296}};
  const seed=(Number(detail.seed)||1)>>>0,isHost=!!(detail.isHost||(detail.room&&detail.room.hostId===detail.you));
