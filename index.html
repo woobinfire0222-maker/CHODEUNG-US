@@ -35,6 +35,12 @@
 @media(max-width:850px){.titleLayout{grid-template-columns:1fr;width:min(500px,88vw);padding:90px 0 40px}.titleArt{position:absolute;inset:0;min-height:0;opacity:.45;pointer-events:none}.menu{position:relative;z-index:3;margin:auto}.ship{width:100vw;right:-36%;top:35%}.crewArt.a{right:7%;top:14%;transform:scale(.68)}.crewArt.b{right:-5%;top:45%;transform:scale(.46)}.crewArt.c{right:55%;top:58%;transform:scale(.4)}.titleTop{padding:18px 6vw}.logo{font-size:clamp(66px,17vw,96px)}.taskHud{width:220px}.hudTop{left:8px;right:8px;top:8px}.hudPanel{padding:8px 10px}.hudBtn{padding:8px 9px;font-size:10px}.taskList{display:none}.hudBottom{left:8px;right:8px;bottom:8px}.actionBtn{width:58px;height:57px;font-size:9px}.actionBtn b{font-size:17px}.mobilePad{display:grid}.voteLayout{grid-template-columns:1fr}.chatLog{height:135px}.dialog{padding:17px}.taskList{display:none}}
 @media(max-width:520px){.online{display:none}.tagline{font-size:12px;margin:18px 0 22px}.menuBtn{height:52px}.titleFoot{font-size:9px}.taskHud{width:176px}.hudRight .hudBtn{padding:7px 8px}.roleTag{display:none}.actionBtn{width:49px;height:51px}.mobilePad{transform:scale(.88);transform-origin:bottom left}.dialog h2{font-size:19px}.fieldGrid{gap:8px}.resultStats{grid-template-columns:1fr 1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Keep title-menu controls above every decorative layer. */
+#title .titleLayout{position:relative;z-index:20;pointer-events:none}
+#title .menu{position:relative;z-index:21;pointer-events:auto}
+#title .menu *{pointer-events:auto}
+#title .titleArt,#title .planet,#title .stars,#title:before{pointer-events:none}
 </style>
 </head>
 <body>
