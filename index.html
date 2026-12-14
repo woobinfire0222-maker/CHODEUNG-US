@@ -390,7 +390,7 @@ function startOnlineGame(detail){
   actor.netId=member.id;actor.sight=0;actor.dir=-Math.PI/2;return actor;
  });
  const localRole=roles.get(detail.you)||'crew';
- game={actors,player:actors[0],role:localRole,mode:'role',online:true,onlineYou:detail.you,onlineRoom:detail.room,time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null,doorBlocks:[],netSendTimer:0};
+ game={actors,player:actors[0],role:localRole,mode:'role',online:true,onlineHost:!!(detail.isHost||(detail.room&&detail.room.hostId===detail.you)),onlineYou:detail.you,onlineRoom:detail.room,time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,winDesc:'',events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null,doorBlocks:[],netSendTimer:0,netStateTimer:0};
  game.walk=buildWalk();game.doorBlocks=[];
  let taskSerial=1;const taskRng=seededRandom(seed^0x6D2B79F5);
  for(const member of roster){const actor=actors.find(a=>a.netId===member.id);if(!actor||actor.role==='impostor')continue;
@@ -403,6 +403,80 @@ function startOnlineGame(detail){
  $('#roleDesc').textContent=localRole==='impostor'?'정체를 숨기고 다른 플레이어의 행동을 살펴보세요.':'다른 플레이어와 함께 임무를 수행하고 방해자를 찾아내세요.';
  $('#roleTip').textContent='온라인 참가자 '+roster.length+'명 · AI 없음';
  drawRole();show('roleModal');updateHUD();sound(520,.18,'triangle',.08);if(cfg.musicOn)musicOn();
+}
+function onlineCommand(command,data={}){if(!game||!game.online||!window.CHODEUNG_ONLINE)return false;window.CHODEUNG_ONLINE.sendCommand(command,data);return true}
+function onlineSnapshot(){
+ if(!game||!game.online||!game.onlineHost)return null;
+ const md=game.meetingData;
+ return{time:game.time,mode:game.mode,win:game.win,winDesc:game.winDesc||'',
+ actors:game.actors.map(a=>({netId:a.netId,x:a.x,y:a.y,dir:a.dir,walk:a.walk,alive:a.alive,ghost:a.ghost,body:a.body,reported:a.reported,bodyX:a.bodyX,bodyY:a.bodyY,vented:a.vented,ventId:a.ventId||null,killCd:a.killCd||0})),
+ tasks:game.tasks.map(t=>({id:t.id,done:!!t.done})),
+ sabotage:game.sabotage?{type:game.sabotage.type,time:game.sabotage.time,required:game.sabotage.required,fixed:[...game.sabotage.fixed]}:null,
+ sabotageCd:game.sabotageCd,emergencyLeft:game.emergencyLeft,
+ meeting:md?{reason:md.reason,info:md.info,reporterNetId:md.reporterNetId??(md.reporter==null?null:game.actors[md.reporter]?.netId),lastPositions:md.lastPositions,deadBodies:md.deadBodies,votes:md.votes||{},chat:md.chat||[],phase:md.phase||'discussion',endsAt:md.endsAt||0,result:md.result||''}:null};
+}
+function applyOnlineSnapshot(st){
+ if(!game||!game.online||game.onlineHost||!st)return;
+ game.time=Number(st.time)||game.time;
+ const byNet=new Map(game.actors.map(a=>[a.netId,a]));
+ for(const v of st.actors||[]){const a=byNet.get(v.netId);if(!a)continue;a.netTarget={x:+v.x||0,y:+v.y||0,dir:+v.dir||0,walk:+v.walk||0,vented:!!v.vented};a.x+=(a.netTarget.x-a.x)*.62;a.y+=(a.netTarget.y-a.y)*.62;a.dir=a.netTarget.dir;a.walk=a.netTarget.walk;a.alive=!!v.alive;a.ghost=!!v.ghost;a.body=!!v.body;a.reported=!!v.reported;a.bodyX=v.bodyX==null?null:+v.bodyX;a.bodyY=v.bodyY==null?null:+v.bodyY;a.vented=!!v.vented;a.ventId=v.ventId||null;a.killCd=+v.killCd||0}
+ const taskById=new Map(game.tasks.map(t=>[t.id,t]));for(const t of st.tasks||[]){const own=taskById.get(t.id);if(own)own.done=!!t.done}
+ const oldDoors=!!(game.sabotage&&game.sabotage.type==='doors'),newSab=st.sabotage;
+ game.sabotage=newSab?{type:newSab.type,time:+newSab.time||0,required:+newSab.required||1,fixed:new Set(newSab.fixed||[]),codes:{oxygen:['1974','1974']}}:null;
+ game.sabotageCd=+st.sabotageCd||0;game.emergencyLeft=Number.isFinite(+st.emergencyLeft)?+st.emergencyLeft:game.emergencyLeft;
+ if(oldDoors!==!!(game.sabotage&&game.sabotage.type==='doors')){game.doorBlocks=game.sabotage&&game.sabotage.type==='doors'?DOOR_BLOCKS.map(d=>({...d})):[];rebuildWalk()}
+ if(st.mode==='meeting'){
+  const m=st.meeting||{};
+  if(game.mode!=='meeting'){game.mode='meeting';game.meetingData={reason:m.reason||'회의',reporter:null,reporterNetId:m.reporterNetId,info:m.info||{},lastPositions:m.lastPositions||[],deadBodies:m.deadBodies||[],selected:null,voted:false,votes:m.votes||{},chat:m.chat||[],phase:m.phase||'discussion',endsAt:m.endsAt||0,result:m.result||''};renderOnlineMeeting()}
+  else if(game.meetingData){Object.assign(game.meetingData,{votes:m.votes||{},chat:m.chat||[],phase:m.phase||'discussion',endsAt:m.endsAt||0,result:m.result||''});renderOnlineMeeting()}
+ }else if(game.mode==='meeting'&&st.mode!=='meeting'){hide('meetingModal');clearMeetingTimers();game.meetingData=null;game.mode=st.mode==='result'?'result':'playing'}
+ if(st.mode==='result'&&game.mode!=='result')endGame(st.win||'crew',st.winDesc||'게임이 종료되었습니다.');
+ else if(st.win&&game.mode!=='result')endGame(st.win,st.winDesc||'게임이 종료되었습니다.');
+ else if(st.mode!=='result'&&game.mode!=='meeting'&&game.mode!=='task'&&game.mode!=='repair')game.mode='playing';
+}
+function renderOnlineMeeting(){
+ if(!game||!game.meetingData)return;const md=game.meetingData,player=game.player;
+ $('#meetingTitle').textContent=(md.reason||'').startsWith('긴급')?'긴급 회의':'시체 신고 회의';
+ $('#meetingSub').textContent=md.result||md.reason||'회의가 시작되었습니다.';
+ const reporter=game.actors.find(a=>a.netId===md.reporterNetId);
+ const method=md.info?.method||((md.info?.type)==='body'?'시체 신고':'긴급 회의 버튼');
+ $('#meetingIncidentText').textContent='신고자: '+(reporter?.name||'알 수 없음')+' · 신고 방식: '+method+(md.info?.room?' · 발견 위치: '+md.info.room:'');
+ $('#meetingDeadList').innerHTML=(md.deadBodies||[]).length?md.deadBodies.map(d=>'<span class="deadTag"><i></i>'+esc(d.name)+' · '+esc(d.room)+'</span>').join(''):'<span class="deadTag empty">사망자가 없습니다.</span>';
+ $('#chatLog').innerHTML='';(md.chat||[]).forEach(c=>addChat(c.name,c.text,c.color||'#9fc6db'));
+ $('#voteGrid').innerHTML='';game.actors.forEach(a=>{const chosen=md.selectedNetId===a.netId,b=document.createElement('button');b.className='voteChoice'+(chosen?' selected':'');b.innerHTML='<i class="swatch" style="background:'+a.color+'"></i><span class="voteName">'+esc(a.name)+'</span><small class="voteMeta">'+(a.alive&&!a.ghost?'투표 가능':'사망')+'</small>';b.disabled=!player.alive||player.ghost||!a.alive||a.ghost||a.netId===player.netId||md.phase!=='voting'||!!(md.votes&&md.votes[player.netId]);b.onclick=()=>{md.selectedNetId=a.netId;renderOnlineMeeting()};$('#voteGrid').append(b)});
+ const canVote=player.alive&&!player.ghost,already=!!(md.votes&&md.votes[player.netId]);
+ $('#chatInput').disabled=!canVote||md.phase==='result';$('#sendChat').disabled=!canVote||md.phase==='result';$('#statements').style.display='none';$('#inputRow').style.display=canVote?'flex':'none';$('#deadChatNotice').style.display=canVote?'none':'block';
+ $('#castVote').style.display='';$('#skipVote').style.display=canVote&&md.phase==='voting'?'':'none';$('#castVote').disabled=!canVote||md.phase!=='voting'||already||md.selectedNetId==null;$('#castVote').textContent=already?'투표 완료':md.phase==='discussion'?'토론 중':md.phase==='result'?'결과 확인':'투표하기';
+ $('#voteStatus').textContent=md.result||(md.phase==='discussion'?'토론 중':md.phase==='voting'?(already?'투표 완료 · 다른 참가자를 기다리는 중':'투표할 플레이어를 선택해 주세요.'):'회의 종료');
+ $('#castVote').onclick=castVotes;$('#skipVote').onclick=()=>{md.selectedNetId='skip';castVotes()};
+ $('#meetingTimer').textContent=md.phase==='result'?'결과':Math.max(0,Math.ceil(((md.endsAt||Date.now())-Date.now())/1000))+'초';show('meetingModal');
+}
+function processOnlineCommand(payload){
+ if(!game||!game.onlineHost||!payload)return;const actor=game.actors.find(a=>a.netId===payload.playerId),d=payload.data||{};if(!actor)return;
+ const alive=actor.alive&&!actor.ghost;
+ switch(payload.command){
+ case'task_done':{const t=game.tasks.find(x=>x.id===+d.taskId);if(t&&t.owner===actor.id&&actor.role==='crew'&&alive&&!t.done&&dist(actor,t.station)<125){t.done=true;t.progress=1;checkWin()}break}
+ case'kill':{const target=game.actors.find(a=>a.netId===d.targetId);if(game.mode==='playing'&&actor.role==='impostor'&&alive&&actor.killCd<=0&&target&&target.role==='crew'&&dist(actor,target)<76&&!witnessed(actor,target))kill(actor,target);break}
+ case'report':{const b=nearestBody(actor);if(game.mode==='playing'&&alive&&b&&b.d<130&&rayVisible(actor,b)){b.a.reported=true;game.reportCount++;beginMeeting('시체가 발견되었습니다. 신고 위치: '+roomName(b.x,b.y),actor.id,{type:'body',deadId:b.a.id,room:roomName(b.x,b.y),method:'시체 신고'})}break}
+ case'emergency':{if(game.mode==='playing'&&alive&&game.emergencyLeft>0&&dist(actor,{x:1560,y:405})<140)beginMeeting('긴급 회의가 요청되었습니다.',actor.id,{type:'emergency',method:'긴급 회의 버튼'});break}
+ case'sabotage':{if(game.mode==='playing'&&alive&&actor.role==='impostor')sabotage(String(d.type||''),actor);break}
+ case'repair':{if(game.mode==='playing'&&alive&&actor.role==='crew'&&game.sabotage){const pad=(SAB_PADS[game.sabotage.type]||[]).find(p=>p.id===d.padId);if(pad&&dist(actor,pad)<130){game.sabotage.fixed.add(pad.id);if(game.sabotage.fixed.size>=game.sabotage.required){game.sabotage=null;game.doorBlocks=[];rebuildWalk();toast('시스템 복구가 완료되었습니다.')}checkWin()}}break}
+ case'vent':{if(game.mode==='playing'&&alive&&actor.role==='impostor'){if(actor.vented){actor.vented=false;actor.ventId=null}else{const n=nearestVent(actor);if(n&&n.d<60){actor.vented=true;actor.ventId=n.v.id;actor.x=n.v.x;actor.y=n.v.y}}}break}
+ case'vent_travel':{if(game.mode==='playing'&&alive&&actor.role==='impostor'&&actor.vented){const from=VENTS.find(v=>v.id===actor.ventId),to=VENTS.find(v=>v.id===d.targetId);if(from&&to&&from.links.includes(to.id)){actor.ventId=to.id;actor.x=to.x;actor.y=to.y}}break}
+ case'meeting_chat':{if(game.mode==='meeting'&&game.meetingData&&alive){const text=String(d.text||'').trim().slice(0,160);if(text){game.meetingData.chat=game.meetingData.chat||[];game.meetingData.chat.push({name:actor.name,text,color:actor.color});game.meetingData.chat=game.meetingData.chat.slice(-50)}}break}
+ case'vote':{const md=game.meetingData;if(game.mode==='meeting'&&md&&alive&&md.phase==='voting'&&!md.votes?.[actor.netId]){const target=d.targetId==='skip'?'skip':String(d.targetId||'');if(target==='skip'||game.actors.some(a=>a.netId===target&&a.alive&&!a.ghost&&a.netId!==actor.netId)){md.votes=md.votes||{};md.votes[actor.netId]=target;const living=game.actors.filter(a=>a.alive&&!a.ghost);if(living.every(a=>md.votes[a.netId]))resolveOnlineVotes()}}break}
+ }
+}
+function resolveOnlineVotes(){
+ const md=game&&game.meetingData;if(!md||md.result)return;md.votes=md.votes||{};for(const a of game.actors)if(a.alive&&!a.ghost&&!md.votes[a.netId])md.votes[a.netId]='skip';
+ const tally={};Object.values(md.votes).forEach(v=>tally[v]=(tally[v]||0)+1);const top=Math.max(0,...Object.values(tally)),winners=Object.keys(tally).filter(k=>tally[k]===top);let expelled=null;if(winners.length===1&&winners[0]!=='skip')expelled=game.actors.find(a=>a.netId===winners[0]);
+ if(expelled){expelled.alive=false;expelled.ghost=true;expelled.body=false;game.events.push({type:'eject',id:expelled.id,time:game.time});md.result=expelled.name+' 플레이어가 추방되었습니다. 역할: '+(expelled.role==='impostor'?'방해자':'크루원')}else md.result='동점 또는 스킵. 아무도 추방되지 않았습니다.';
+ md.phase='result';md.endsAt=Date.now()+6500;renderOnlineMeeting();checkWin();
+}
+function tickOnlineMeeting(){
+ const md=game&&game.meetingData;if(!md||!game.onlineHost)return;
+ if(md.phase!=='result'&&Date.now()>=md.endsAt){if(md.phase==='discussion'){md.phase='voting';md.endsAt=Date.now()+Math.max(15,cfg.votingTime||120)*1000;renderOnlineMeeting()}else resolveOnlineVotes()}
+ else if(md.phase==='result'&&Date.now()>=md.endsAt)endMeeting();
 }
 function drawRole(){const c=$('#roleCanvas'),g=c.getContext('2d');g.clearRect(0,0,110,115);drawSuit(g,55,52,game.role==='impostor'?'#db4b56':'#459ad0',0,0,1,true)}
 function drawSuit(g,x,y,color,angle,walk,scale,staticMode){
