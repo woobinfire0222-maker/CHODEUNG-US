@@ -367,6 +367,43 @@ const actors=[];for(let i=0;i<total;i++){const angle=-Math.PI/2+(i/total)*Math.P
 game={actors,player:actors[0],role,mode:'role',time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null,doorBlocks:[]};
 game.walk=buildWalk();assignTasks();game.doorBlocks=[];renderStaticMap();cam.x=game.player.x;cam.y=game.player.y;fanCache=null;fanTimer=0;keys={};hideAll();$('#game').classList.add('active');$('#game').style.setProperty('display','block','important');$('#title').style.setProperty('display','none','important');$('#roleName').textContent=role==='impostor'?'방해자':'크루원';$('#roleDesc').textContent=role==='impostor'?'정체를 숨기고 승무원을 제거해.':'임무를 수행하고 방해자를 찾아내.';$('#roleTip').textContent=role==='impostor'?'Q로 가까운 크루원에게 행동. V로 환풍구 이동.':'임무를 완료하고 수상한 행동을 기억해.';drawRole();show('roleModal');updateHUD();sound(520,.18,'triangle',.08);if(cfg.musicOn)musicOn()}
 function assignTasks(){let serial=1;for(const a of game.actors){if(a.role==='impostor')continue;let count=a.id===0?+cfg.tasks:2;const pool=TASKS.slice().sort(()=>Math.random()-.5);for(let i=0;i<count;i++)game.tasks.push({id:serial++,owner:a.id,station:pool[i],done:false,progress:0})}}
+function startOnlineGame(detail){
+ if(!detail||!detail.you||!Array.isArray(detail.players)||detail.players.length<2){toast('온라인 참가자 정보를 불러오지 못했습니다.');return}
+ hideVentArrows();
+ const roster=detail.players.slice(),localIndex=roster.findIndex(p=>p.id===detail.you);
+ if(localIndex<0){toast('참가자 정보를 확인할 수 없습니다.');return}
+ const settings=detail.settings||detail.room&&detail.room.settings||{};
+ cfg.imps=clamp(+settings.impostors||1,1,Math.min(4,Math.max(1,Math.floor(roster.length/3))));
+ cfg.tasks=clamp(+settings.taskCount||5,1,10);cfg.vision=clamp(+settings.vision||360,220,480);
+ cfg.killCd=clamp(+settings.killCooldown||25,10,60);cfg.speed=clamp(+settings.speed||220,140,320);
+ cfg.meetings=clamp(+settings.emergencyMeetings||1,0,5);cfg.sabotage=settings.sabotage!==false;
+ cfg.difficulty=['easy','normal','hard'].includes(settings.difficulty)?settings.difficulty:'normal';
+ const seededRandom=(seed)=>{let t=seed>>>0;return()=>{t+=0x6D2B79F5;let x=t;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296}};
+ const seed=(Number(detail.seed)||1)>>>0,roleRng=seededRandom(seed),roleOrder=roster.slice();
+ for(let i=roleOrder.length-1;i>0;i--){const j=Math.floor(roleRng()*(i+1));[roleOrder[i],roleOrder[j]]=[roleOrder[j],roleOrder[i]]}
+ const roles=new Map(roster.map(p=>[p.id,'crew']));roleOrder.slice(0,cfg.imps).forEach(p=>roles.set(p.id,'impostor'));
+ const ordered=[roster[localIndex],...roster.filter((p,i)=>i!==localIndex)];
+ const actors=ordered.map((member,id)=>{
+  const spawnIndex=roster.findIndex(p=>p.id===member.id),angle=-Math.PI/2+(spawnIndex/roster.length)*Math.PI*2;
+  const px=1555+Math.cos(angle)*270,py=410+Math.sin(angle)*190;
+  const actor=spawnActor(id,member.name,COLORS[spawnIndex%COLORS.length],roles.get(member.id),px,py);
+  actor.netId=member.id;actor.sight=0;actor.dir=-Math.PI/2;return actor;
+ });
+ const localRole=roles.get(detail.you)||'crew';
+ game={actors,player:actors[0],role:localRole,mode:'role',online:true,onlineYou:detail.you,onlineRoom:detail.room,time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null,doorBlocks:[],netSendTimer:0};
+ game.walk=buildWalk();game.doorBlocks=[];
+ let taskSerial=1;const taskRng=seededRandom(seed^0x6D2B79F5);
+ for(const member of roster){const actor=actors.find(a=>a.netId===member.id);if(!actor||actor.role==='impostor')continue;
+  const pool=TASKS.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(taskRng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  for(let i=0;i<Math.min(cfg.tasks,pool.length);i++)game.tasks.push({id:taskSerial++,owner:actor.id,station:pool[i],done:false,progress:0});
+ }
+ renderStaticMap();cam.x=game.player.x;cam.y=game.player.y;fanCache=null;fanTimer=0;keys={};hideAll();
+ $('#game').classList.add('active');$('#game').style.setProperty('display','block','important');$('#title').style.setProperty('display','none','important');
+ $('#roleName').textContent=localRole==='impostor'?'방해자':'크루원';
+ $('#roleDesc').textContent=localRole==='impostor'?'정체를 숨기고 다른 플레이어의 행동을 살펴보세요.':'다른 플레이어와 함께 임무를 수행하고 방해자를 찾아내세요.';
+ $('#roleTip').textContent='온라인 참가자 '+roster.length+'명 · AI 없음';
+ drawRole();show('roleModal');updateHUD();sound(520,.18,'triangle',.08);if(cfg.musicOn)musicOn();
+}
 function drawRole(){const c=$('#roleCanvas'),g=c.getContext('2d');g.clearRect(0,0,110,115);drawSuit(g,55,52,game.role==='impostor'?'#db4b56':'#459ad0',0,0,1,true)}
 function drawSuit(g,x,y,color,angle,walk,scale,staticMode){
   g.save();g.translate(x,y);g.scale(scale,scale);
@@ -794,6 +831,9 @@ document.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)};['pointerup','pointercancel','lostpointercapture'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
 window.addEventListener('blur',()=>{keys={}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)keys={}});
+window.addEventListener('chodeung:game-start',e=>{try{startOnlineGame(e.detail)}catch(err){console.error(err);toast('온라인 게임 시작 오류: '+(err.message||err))}});
+window.addEventListener('chodeung:player-state',e=>{if(!game||!game.online||!e.detail)return;const state=e.detail,actor=game.actors.find(a=>a.netId===state.playerId);if(!actor||actor.id===0)return;actor.netTarget={x:clamp(+state.x,20,MW-20),y:clamp(+state.y,20,MH-20),dir:Number(state.dir)||0,walk:Number(state.walk)||0,vented:!!state.vented,ghost:!!state.ghost}});
+window.addEventListener('chodeung:room-state',e=>{if(!game||!game.online||!e.detail)return;const connected=new Set(e.detail.players.map(p=>p.id));for(const actor of game.actors){if(actor.id!==0&&!connected.has(actor.netId)){actor.alive=false;actor.ghost=true;actor.vented=false}}});
 function init(){loadForm();hideAll();$('#game').classList.remove('active');$('#game').style.setProperty('display','none','important');$('#title').style.setProperty('display','grid','important');document.addEventListener('pointerdown',()=>{if(cfg.musicOn)musicOn()},{once:true})}
 init();
 })(); 
