@@ -478,6 +478,28 @@ function render(){
  drawFog(z);drawMinimapIfVisible();
 }
 
+function drawActor(a){
+ drawSuit(ctx,a.x,a.y,a.color,a.dir,a.walk,1,false);
+ const label=a.name||'';
+ if(label){
+  ctx.save();
+  ctx.font='bold 14px Arial';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  const width=ctx.measureText(label).width+16;
+  ctx.fillStyle='rgba(5,18,30,.82)';
+  ctx.beginPath();
+  ctx.roundRect(a.x-width/2,a.y-66,width,19,8);
+  ctx.fill();
+  ctx.strokeStyle='rgba(190,220,235,.28)';
+  ctx.lineWidth=1;
+  ctx.stroke();
+  ctx.fillStyle='#f1f7fb';
+  ctx.fillText(label,a.x,a.y-56.5);
+  ctx.restore();
+ }
+}
+
 function drawWorld(){const bg=ctx.createLinearGradient(0,0,MW,MH);bg.addColorStop(0,'#132b40');bg.addColorStop(1,'#1b354b');ctx.fillStyle=bg;ctx.fillRect(0,0,MW,MH);
 for(let i=0;i<80;i++){const x=(i*193)%MW,y=(i*317)%MH;ctx.fillStyle='#8fc4e30b';ctx.fillRect(x,y,3,3)}
 HALLS.forEach(h=>drawHall(h));ROOMS.forEach(r=>drawRoom(r));drawRoomDetails();drawDoors();
