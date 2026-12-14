@@ -376,7 +376,7 @@ function startOnlineGame(detail){
  cfg.imps=clamp(+settings.impostors||1,1,Math.min(4,Math.max(1,Math.floor(roster.length/3))));
  cfg.tasks=clamp(+settings.taskCount||5,1,10);cfg.vision=clamp(+settings.vision||360,220,480);
  cfg.killCd=clamp(+settings.killCooldown||25,10,60);cfg.speed=clamp(+settings.speed||220,140,320);
- cfg.meetings=clamp(+settings.emergencyMeetings||1,0,5);cfg.sabotage=settings.sabotage!==false;
+ cfg.meetings=clamp(+settings.emergencyMeetings||1,0,5);cfg.discussionTime=clamp(Number.isFinite(+settings.discussionTime)?+settings.discussionTime:15,0,120);cfg.votingTime=clamp(Number.isFinite(+settings.votingTime)?+settings.votingTime:120,15,300);cfg.voteChanges=clamp(Number.isFinite(+settings.voteChanges)?+settings.voteChanges:1,0,10);cfg.sabotage=settings.sabotage!==false;
  cfg.difficulty=['easy','normal','hard'].includes(settings.difficulty)?settings.difficulty:'normal';
  const seededRandom=(seed)=>{let t=seed>>>0;return()=>{t+=0x6D2B79F5;let x=t;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296}};
  const seed=(Number(detail.seed)||1)>>>0,roleRng=seededRandom(seed),roleOrder=roster.slice();
@@ -413,26 +413,28 @@ function onlineSnapshot(){
  tasks:game.tasks.map(t=>({id:t.id,done:!!t.done})),
  sabotage:game.sabotage?{type:game.sabotage.type,time:game.sabotage.time,required:game.sabotage.required,fixed:[...game.sabotage.fixed]}:null,
  sabotageCd:game.sabotageCd,emergencyLeft:game.emergencyLeft,
- meeting:md?{reason:md.reason,info:md.info,reporterNetId:md.reporterNetId??(md.reporter==null?null:game.actors[md.reporter]?.netId),lastPositions:md.lastPositions,deadBodies:md.deadBodies,votes:md.votes||{},chat:md.chat||[],phase:md.phase||'discussion',endsAt:md.endsAt||0,result:md.result||''}:null};
+ meeting:md?{reason:md.reason,info:md.info,reporterNetId:md.reporterNetId??(md.reporter==null?null:game.actors[md.reporter]?.netId),lastPositions:md.lastPositions,deadBodies:md.deadBodies,votes:md.votes||{},voteChangeCount:md.voteChangeCount||{},chat:md.chat||[],phase:md.phase||'discussion',endsAt:md.endsAt||0,allVotedAt:md.allVotedAt||0,result:md.result||''}:null};
 }
 function applyOnlineSnapshot(st){
  if(!game||!game.online||game.onlineHost||!st)return;
  game.time=Number(st.time)||game.time;
  const byNet=new Map(game.actors.map(a=>[a.netId,a]));
  for(const v of st.actors||[]){const a=byNet.get(v.netId);if(!a)continue;a.netTarget={x:+v.x||0,y:+v.y||0,dir:+v.dir||0,walk:+v.walk||0,vented:!!v.vented};a.x+=(a.netTarget.x-a.x)*.62;a.y+=(a.netTarget.y-a.y)*.62;a.dir=a.netTarget.dir;a.walk=a.netTarget.walk;a.alive=!!v.alive;a.ghost=!!v.ghost;a.body=!!v.body;a.reported=!!v.reported;a.bodyX=v.bodyX==null?null:+v.bodyX;a.bodyY=v.bodyY==null?null:+v.bodyY;a.vented=!!v.vented;a.ventId=v.ventId||null;a.killCd=+v.killCd||0}
+ const mine=byNet.get(game.onlineYou);if(mine){const was=vented;vented=!!mine.vented;if(vented){const next=VENTS.find(v=>v.id===mine.ventId);if(next){const changed=!ventHere||ventHere.id!==next.id;ventHere=next;if(!was)showVentMenu();else if(changed)positionVentArrows()}}else if(was){ventHere=null;hideVentArrows()}}
  const taskById=new Map(game.tasks.map(t=>[t.id,t]));for(const t of st.tasks||[]){const own=taskById.get(t.id);if(own)own.done=!!t.done}
  const oldDoors=!!(game.sabotage&&game.sabotage.type==='doors'),newSab=st.sabotage;
  game.sabotage=newSab?{type:newSab.type,time:+newSab.time||0,required:+newSab.required||1,fixed:new Set(newSab.fixed||[]),codes:{oxygen:['1974','1974']}}:null;
  game.sabotageCd=+st.sabotageCd||0;game.emergencyLeft=Number.isFinite(+st.emergencyLeft)?+st.emergencyLeft:game.emergencyLeft;
  if(oldDoors!==!!(game.sabotage&&game.sabotage.type==='doors')){game.doorBlocks=game.sabotage&&game.sabotage.type==='doors'?DOOR_BLOCKS.map(d=>({...d})):[];rebuildWalk()}
+ if(st.mode==='result'&&game.mode!=='result'){endGame(st.win||'crew',st.winDesc||'게임이 종료되었습니다.');return}
  if(st.mode==='meeting'){
   const m=st.meeting||{};
   if(game.mode!=='meeting'){game.mode='meeting';game.meetingData={reason:m.reason||'회의',reporter:null,reporterNetId:m.reporterNetId,info:m.info||{},lastPositions:m.lastPositions||[],deadBodies:m.deadBodies||[],selected:null,voted:false,votes:m.votes||{},chat:m.chat||[],phase:m.phase||'discussion',endsAt:m.endsAt||0,result:m.result||''};renderOnlineMeeting()}
-  else if(game.meetingData){Object.assign(game.meetingData,{votes:m.votes||{},chat:m.chat||[],phase:m.phase||'discussion',endsAt:m.endsAt||0,result:m.result||''});renderOnlineMeeting()}
- }else if(game.mode==='meeting'&&st.mode!=='meeting'){hide('meetingModal');clearMeetingTimers();game.meetingData=null;game.mode=st.mode==='result'?'result':'playing'}
+  else if(game.meetingData){const hash=JSON.stringify([m.votes||{},m.voteChangeCount||{},m.chat||[],m.phase||'discussion',m.result||'']);if(game.onlineMeetingHash!==hash){game.onlineMeetingHash=hash;Object.assign(game.meetingData,{votes:m.votes||{},voteChangeCount:m.voteChangeCount||{},chat:m.chat||[],phase:m.phase||'discussion',endsAt:m.endsAt||0,result:m.result||''});renderOnlineMeeting()}}
+ }else if(game.mode==='meeting'&&st.mode!=='meeting'){hide('meetingModal');clearMeetingTimers();game.meetingData=null;game.mode='playing';resumeLoop()}
  if(st.mode==='result'&&game.mode!=='result')endGame(st.win||'crew',st.winDesc||'게임이 종료되었습니다.');
  else if(st.win&&game.mode!=='result')endGame(st.win,st.winDesc||'게임이 종료되었습니다.');
- else if(st.mode!=='result'&&game.mode!=='meeting'&&game.mode!=='task'&&game.mode!=='repair')game.mode='playing';
+ else if(st.mode!=='result'&&game.mode!=='meeting'&&game.mode!=='task'&&game.mode!=='repair'&&game.mode!=='role')game.mode='playing';
 }
 function renderOnlineMeeting(){
  if(!game||!game.meetingData)return;const md=game.meetingData,player=game.player;
@@ -443,13 +445,13 @@ function renderOnlineMeeting(){
  $('#meetingIncidentText').textContent='신고자: '+(reporter?.name||'알 수 없음')+' · 신고 방식: '+method+(md.info?.room?' · 발견 위치: '+md.info.room:'');
  $('#meetingDeadList').innerHTML=(md.deadBodies||[]).length?md.deadBodies.map(d=>'<span class="deadTag"><i></i>'+esc(d.name)+' · '+esc(d.room)+'</span>').join(''):'<span class="deadTag empty">사망자가 없습니다.</span>';
  $('#chatLog').innerHTML='';(md.chat||[]).forEach(c=>addChat(c.name,c.text,c.color||'#9fc6db'));
- $('#voteGrid').innerHTML='';game.actors.forEach(a=>{const chosen=md.selectedNetId===a.netId,b=document.createElement('button');b.className='voteChoice'+(chosen?' selected':'');b.innerHTML='<i class="swatch" style="background:'+a.color+'"></i><span class="voteName">'+esc(a.name)+'</span><small class="voteMeta">'+(a.alive&&!a.ghost?'투표 가능':'사망')+'</small>';b.disabled=!player.alive||player.ghost||!a.alive||a.ghost||a.netId===player.netId||md.phase!=='voting'||!!(md.votes&&md.votes[player.netId]);b.onclick=()=>{md.selectedNetId=a.netId;renderOnlineMeeting()};$('#voteGrid').append(b)});
- const canVote=player.alive&&!player.ghost,already=!!(md.votes&&md.votes[player.netId]);
+ $('#voteGrid').innerHTML='';game.actors.forEach(a=>{const chosen=md.selectedNetId===a.netId,b=document.createElement('button');b.className='voteChoice'+(chosen?' selected':'');b.innerHTML='<i class="swatch" style="background:'+a.color+'"></i><span class="voteName">'+esc(a.name)+'</span><small class="voteMeta">'+(a.alive&&!a.ghost?'투표 가능':'사망')+'</small>';b.disabled=!player.alive||player.ghost||!a.alive||a.ghost||a.netId===player.netId||md.phase!=='voting';b.onclick=()=>{md.selectedNetId=a.netId;renderOnlineMeeting()};$('#voteGrid').append(b)});
+ const canVote=player.alive&&!player.ghost,hasVote=!!(md.votes&&Object.prototype.hasOwnProperty.call(md.votes,player.netId)),ownVote=hasVote?md.votes[player.netId]:null,already=hasVote;
  $('#chatInput').disabled=!canVote||md.phase==='result';$('#sendChat').disabled=!canVote||md.phase==='result';$('#statements').style.display='none';$('#inputRow').style.display=canVote?'flex':'none';$('#deadChatNotice').style.display=canVote?'none':'block';
- $('#castVote').style.display='';$('#skipVote').style.display=canVote&&md.phase==='voting'?'':'none';$('#castVote').disabled=!canVote||md.phase!=='voting'||already||md.selectedNetId==null;$('#castVote').textContent=already?'투표 완료':md.phase==='discussion'?'토론 중':md.phase==='result'?'결과 확인':'투표하기';
+ $('#castVote').style.display='';$('#skipVote').style.display=canVote&&md.phase==='voting'?'':'none';$('#castVote').disabled=!canVote||md.phase!=='voting'||md.selectedNetId==null||(already&&String(md.selectedNetId)===String(ownVote));$('#castVote').textContent=md.phase==='discussion'?'토론 중':md.phase==='result'?'결과 확인':already?'투표 변경':'투표하기';
  $('#voteStatus').textContent=md.result||(md.phase==='discussion'?'토론 중':md.phase==='voting'?(already?'투표 완료 · 다른 참가자를 기다리는 중':'투표할 플레이어를 선택해 주세요.'):'회의 종료');
  $('#castVote').onclick=castVotes;$('#skipVote').onclick=()=>{md.selectedNetId='skip';castVotes()};
- const mt=$('#meetingTimer');if(mt)mt.textContent=md.phase==='result'?'결과':Math.max(0,Math.ceil(((md.endsAt||Date.now())-Date.now())/1000))+'초';show('meetingModal');
+ const mt=$('#meetingTimer');if(mt)mt.textContent=md.phase==='result'?'결과':Math.max(0,Math.ceil(((md.endsAt||Date.now())-Date.now())/1000))+'초';drawMeetingMap();show('meetingModal');
 }
 function processOnlineCommand(payload){
  if(!game||!game.onlineHost||!payload)return;const actor=game.actors.find(a=>a.netId===payload.playerId),d=payload.data||{};if(!actor)return;
@@ -593,9 +595,9 @@ else if(t.station.type==='shields'){
 }
 else{body.innerHTML='<div class="taskModule"><div class="taskModuleHead"><span>DEVICE CALIBRATION</span><b>READY</b></div><h3>'+t.station.name+'</h3><p>'+t.station.desc+'</p><div class="bar"><span id="genericBar"></span></div><button class="taskPrimary" id="genericStart">장치 시작</button><div class="minigameStatus" id="genericStatus">장치가 대기 중입니다.</div></div>';$('#genericStart').onclick=()=>{if(taskState.running)return;taskState.running=true;taskState.start=performance.now();const tick=()=>{if(!taskState||!taskState.running)return;const p=Math.min(1,(performance.now()-taskState.start)/2600);$('#genericBar').style.width=p*100+'%';$('#genericStatus').textContent='장치 처리 중 '+Math.floor(p*100)+'%';if(p>=1){taskState.running=false;taskComplete()}else taskState.raf=requestAnimationFrame(tick)};tick()}}
 }
-function snapshotMeetingPositions(){return game.actors.map(a=>({id:a.id,name:a.name,color:a.color,x:a.x,y:a.y,alive:a.alive&&!a.ghost,body:!!a.body,bodyX:a.bodyX??a.x,bodyY:a.bodyY??a.y}))}
+function snapshotMeetingPositions(){return game.actors.map(a=>({id:a.id,netId:a.netId,name:a.name,color:a.color,x:a.x,y:a.y,alive:a.alive&&!a.ghost,body:!!a.body,bodyX:a.bodyX??a.x,bodyY:a.bodyY??a.y}))}
 function gatherForMeeting(){const alive=game.actors.filter(a=>a.alive&&!a.ghost).sort((a,b)=>a.id-b.id),cx=1555,cy=410,rx=238,ry=174;alive.forEach((a,i)=>{const angle=-Math.PI/2+(i/alive.length)*Math.PI*2;a.x=cx+Math.cos(angle)*rx;a.y=cy+Math.sin(angle)*ry;a.dir=Math.atan2(cy-a.y,cx-a.x);a.walk=0;a.path=[];a.pi=0;a.target=null;a.repath=0;a.vented=false});if(vented){vented=false;ventHere=null;hideVentArrows()}cam.x=cx;cam.y=cy}
-function drawMeetingMap(){const c=$('#meetingMap'),g=c.getContext('2d');if(!game||!game.meetingData)return;const sx=c.width/MW,sy=c.height/MH;g.clearRect(0,0,c.width,c.height);g.fillStyle='#102536';g.fillRect(0,0,c.width,c.height);for(const h of HALLS){g.fillStyle='#31536a';g.fillRect(h.x*sx,h.y*sy,h.w*sx,h.h*sy)}for(const r of ROOMS){g.fillStyle=r.id==='cafe'?'#49677a':'#243f52';g.fillRect(r.x*sx,r.y*sy,r.w*sx,r.h*sy);g.strokeStyle='#b6d4e266';g.strokeRect(r.x*sx,r.y*sy,r.w*sx,r.h*sy);g.fillStyle='#e2f1f6';g.font='bold 8px Arial';g.textAlign='center';g.fillText(r.name,(r.x+r.w/2)*sx,(r.y+r.h/2)*sy)}const mine=game.meetingData.lastPositions.find(p=>p.id===0);if(mine){const x=(mine.body?mine.bodyX:mine.x)*sx,y=(mine.body?mine.bodyY:mine.y)*sy;g.fillStyle='#75e7ff';g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.strokeStyle='#ffffff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.font='bold 9px Arial';g.textAlign='left';g.fillText('내 마지막 위치',x+7,y-6)}}
+function drawMeetingMap(){const c=$('#meetingMap'),g=c.getContext('2d');if(!game||!game.meetingData)return;const sx=c.width/MW,sy=c.height/MH;g.clearRect(0,0,c.width,c.height);g.fillStyle='#102536';g.fillRect(0,0,c.width,c.height);for(const h of HALLS){g.fillStyle='#31536a';g.fillRect(h.x*sx,h.y*sy,h.w*sx,h.h*sy)}for(const r of ROOMS){g.fillStyle=r.id==='cafe'?'#49677a':'#243f52';g.fillRect(r.x*sx,r.y*sy,r.w*sx,r.h*sy);g.strokeStyle='#b6d4e266';g.strokeRect(r.x*sx,r.y*sy,r.w*sx,r.h*sy);g.fillStyle='#e2f1f6';g.font='bold 8px Arial';g.textAlign='center';g.fillText(r.name,(r.x+r.w/2)*sx,(r.y+r.h/2)*sy)}const mine=game.meetingData.lastPositions.find(p=>game.online?p.netId===game.onlineYou:p.id===0);if(mine){const x=(mine.body?mine.bodyX:mine.x)*sx,y=(mine.body?mine.bodyY:mine.y)*sy;g.fillStyle='#75e7ff';g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();g.strokeStyle='#ffffff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.font='bold 9px Arial';g.textAlign='left';g.fillText('내 마지막 위치',x+7,y-6)}}
 function startMeeting(reason,reporter,info){
  if(!game||game.mode!=='playing')return;clearMeetingTimers();if(reason.indexOf('긴급')===0){if(game.emergencyLeft<=0)return;game.emergencyLeft--}
  const lastPositions=snapshotMeetingPositions(),deadBodies=game.actors.filter(a=>a.body).map(a=>({id:a.id,name:a.name,color:a.color,room:roomName(a.bodyX??a.x,a.bodyY??a.y)}));
@@ -700,7 +702,7 @@ if(!vented&&!cctvMode&&!(p.ventAnim&&p.ventAnim.mode==='exit')){let dx=0,dy=0;if
 if(p.killCd>0&&!vented)p.killCd=Math.max(0,p.killCd-dt);
 if(game.online){
  if(game.onlineHost){
-  for(const a of game.actors){if(a.id===0||!a.alive||a.ghost)continue;const k=a.netKeys||{},dx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),dy=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0),len=Math.hypot(dx,dy)||1;if(dx||dy){const moved=moveWithCollision(a,dx/len*cfg.speed*dt,dy/len*cfg.speed*dt,15);if(moved){a.dir=Math.atan2(dy,dx);a.walk+=dt*cfg.speed*.06}}if(a.killCd>0)a.killCd=Math.max(0,a.killCd-dt)}
+  for(const a of game.actors){if(a.id===0||(!a.alive&&!a.ghost)||a.vented)continue;const k=a.netKeys||{},dx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),dy=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0),len=Math.hypot(dx,dy)||1;if(dx||dy){let moved=false;if(a.ghost){a.x=clamp(a.x+dx/len*cfg.speed*dt,20,MW-20);a.y=clamp(a.y+dy/len*cfg.speed*dt,20,MH-20);moved=true}else moved=moveWithCollision(a,dx/len*cfg.speed*dt,dy/len*cfg.speed*dt,15);if(moved){a.dir=Math.atan2(dy,dx);a.walk+=dt*cfg.speed*.06}}if(a.killCd>0)a.killCd=Math.max(0,a.killCd-dt)}
  }else{
   for(const a of game.actors){if(a.id===0||!a.netTarget)continue;const t=a.netTarget,k=Math.min(1,dt*18);a.x+=(t.x-a.x)*k;a.y+=(t.y-a.y)*k;a.dir=t.dir;a.walk=t.walk;a.vented=t.vented;a.ghost=t.ghost}
  }
@@ -718,7 +720,7 @@ if(!cctvMode&&p.ghost&&keys.e){const n=nearestPlayerTask();if(n&&n.d<65)openTask
 if(!cctvMode){cam.x+=(p.x-cam.x)*Math.min(1,dt*7);cam.y+=(p.y-cam.y)*Math.min(1,dt*7)}const z=scaleView();cam.x=clamp(cam.x,640/z,MW-640/z);cam.y=clamp(cam.y,360/z,MH-360/z);if(vented)positionVentArrows();if(game.time-game.lastHud>.2){game.lastHud=game.time;if(!cctvMode)updateHUD();timerText();if(!cctvMode&&$('#minimap').classList.contains('show'))drawMiniMap()}
 }
 function resumeLoop(){if(!game||!['playing','cctv'].includes(game.mode)||game.win)return;last=performance.now();cancelAnimationFrame(loopId);loopId=requestAnimationFrame(frame)}
-function frame(now){if(!game||!['playing','cctv','meeting'].includes(game.mode))return;const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;update(dt);if(game.mode==='cctv')renderCCTV();else render();if(game&&['playing','cctv'].includes(game.mode))loopId=requestAnimationFrame(frame)}
+function frame(now){if(!game||!['playing','cctv','meeting'].includes(game.mode))return;const dt=Math.min(.04,Math.max(0,(now-last)/1000));last=now;update(dt);if(game.mode==='cctv')renderCCTV();else render();if(game&&['playing','cctv','meeting'].includes(game.mode))loopId=requestAnimationFrame(frame)}
 function scaleView(){return Math.min(1280/1920,720/1080)*1.34}
 function render(){
  if(!game)return;ctx.clearRect(0,0,1280,720);const z=scaleView();
