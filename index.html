@@ -246,6 +246,8 @@ reactor:[{id:'reactorL',x:150,y:790,name:'원자로 왼쪽 패널'},{id:'reactor
 oxygen:[{id:'oxygenA',x:2390,y:770,name:'산소실 키패드'},{id:'oxygenB',x:1790,y:550,name:'식당 산소 키패드'}]
 };
 const CAMERAS=[{x:930,y:650,name:'의무실 연결 복도'},{x:1510,y:800,name:'식당-관리실 복도'},{x:900,y:1620,name:'저장고 연결 복도'},{x:2300,y:580,name:'무기고 연결 복도'}];
+const DOOR_BLOCKS=[{x:337,y:573,w:46,h:14},{x:337,y:1110,w:46,h:14},{x:692,y:336,w:14,h:46},{x:902,y:655,w:46,h:14},{x:1164,y:344,w:14,h:46},{x:1498,y:749,w:46,h:14},{x:1480,y:1282,w:46,h:14},{x:1902,y:1172,w:14,h:46}];
+const ADMIN_PANEL={x:1723,y:914},VITALS_PANEL={x:989,y:1133};
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rand=n=>Math.floor(Math.random()*n),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function loadCfg(){try{const saved=JSON.parse(localStorage.getItem('chodeung-v4')||'{}');const value=Object.assign({},DEFAULT,saved);if(!Number.isFinite(+value.vision)||+value.vision<500)value.vision=950;return value}catch(e){return Object.assign({},DEFAULT)}}
 function saveCfg(){try{localStorage.setItem('chodeung-v4',JSON.stringify(cfg))}catch(e){}}
@@ -259,8 +261,8 @@ function resizeStage(){scale=Math.min(innerWidth/1280,innerHeight/720);stage.sty
 function inRect(x,y,r){return x>=r.x&&y>=r.y&&x<=r.x+r.w&&y<=r.y+r.h}
 function onFloor(x,y){return ROOMS.some(r=>inRect(x,y,r))||HALLS.some(r=>inRect(x,y,r))}
 function circleRect(x,y,rad,r){const nx=clamp(x,r.x,r.x+r.w),ny=clamp(y,r.y,r.y+r.h);return(x-nx)**2+(y-ny)**2<rad*rad}
-function canMove(x,y,rad=15){if(x<25||y<25||x>MW-25||y>MH-25)return false;for(const [dx,dy]of [[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad],[rad*.7,rad*.7],[-rad*.7,rad*.7],[rad*.7,-rad*.7],[-rad*.7,-rad*.7]])if(!onFloor(x+dx,y+dy))return false;for(const b of BLOCKS)if(circleRect(x,y,rad+3,b))return false;return true}
-function rayVisible(a,b){const d=dist(a,b),steps=Math.ceil(d/12);for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(!onFloor(x,y)||BLOCKS.some(o=>inRect(x,y,o)))return false}return true}
+function canMove(x,y,rad=15){if(x<25||y<25||x>MW-25||y>MH-25)return false;for(const [dx,dy]of [[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad],[rad*.7,rad*.7],[-rad*.7,rad*.7],[rad*.7,-rad*.7],[-rad*.7,-rad*.7]])if(!onFloor(x+dx,y+dy))return false;for(const b of BLOCKS)if(circleRect(x,y,rad+3,b))return false;for(const b of (game&&game.doorBlocks||[]))if(circleRect(x,y,rad+3,b))return false;return true}
+function rayVisible(a,b){const d=dist(a,b),steps=Math.ceil(d/12);for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(!onFloor(x,y)||BLOCKS.some(o=>inRect(x,y,o))||(game&&game.doorBlocks||[]).some(o=>inRect(x,y,o)))return false}return true}
 function nearestCell(x,y){let gx=clamp(Math.floor(x/CELL),0,COLS-1),gy=clamp(Math.floor(y/CELL),0,ROWS-1);if(game.walk[gy*COLS+gx])return{gx,gy};for(let r=1;r<12;r++)for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){if(Math.abs(xx)!==r&&Math.abs(yy)!==r)continue;let nx=gx+xx,ny=gy+yy;if(nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&game.walk[ny*COLS+nx])return{gx:nx,gy:ny}}return null}
 function buildWalk(){const a=new Uint8Array(COLS*ROWS);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(canMove(x*CELL+CELL/2,y*CELL+CELL/2,13))a[y*COLS+x]=1;return a}
 class Heap{constructor(){this.a=[]}push(v){let a=this.a;a.push(v);let i=a.length-1;while(i){let p=(i-1)>>1;if(a[p].f<=v.f)break;a[i]=a[p];i=p}a[i]=v}pop(){let a=this.a;if(!a.length)return null;let root=a[0],last=a.pop();if(a.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=a.length)break;let m=r<a.length&&a[r].f<a[l].f?r:l;if(a[m].f>=last.f)break;a[i]=a[m];i=m}a[i]=last}return root}}
@@ -274,8 +276,8 @@ function spawnActor(id,name,color,role,x,y){return{id,name,color,role,x,y,dir:0,
 function startGame(){cfg.ai=Math.max(4,Math.min(9,+cfg.ai));cfg.imps=Math.max(1,Math.min(+cfg.imps,Math.floor((cfg.ai+1)/3)));const total=cfg.ai+1;let roles=Array(total).fill('crew');let role=cfg.role==='random'?(Math.random()<.25?'impostor':'crew'):cfg.role;roles[0]=role;let aiImps=cfg.imps-(role==='impostor'?1:0);for(let i=0;i<aiImps;i++){let n=1+rand(cfg.ai);while(roles[n]==='impostor')n=1+rand(cfg.ai);roles[n]='impostor'}
 const starts=[[1320,300],[1415,235],[1650,235],[1810,270],[1320,565],[1495,610],[1725,610],[1825,485],[1380,445],[1640,505]];
 const actors=[];for(let i=0;i<total;i++){const p=starts[i%starts.length];actors.push(spawnActor(i,i===0?'나':NAMES[(i-1)%NAMES.length],COLORS[i%COLORS.length],roles[i],p[0],p[1]))}actors[0].dir=-Math.PI/2;
-game={actors,player:actors[0],role,mode:'role',time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null};
-game.walk=buildWalk();assignTasks();cam.x=game.player.x;cam.y=game.player.y;fanCache=null;fanTimer=0;keys={};hideAll();$('#game').classList.add('active');$('#game').style.setProperty('display','block','important');$('#title').style.setProperty('display','none','important');$('#roleName').textContent=role==='impostor'?'방해자':'크루원';$('#roleDesc').textContent=role==='impostor'?'정체를 숨기고 승무원을 제거해.':'임무를 수행하고 방해자를 찾아내.';$('#roleTip').textContent=role==='impostor'?'Q로 가까운 크루원에게 행동. V로 환풍구 이동.':'임무를 완료하고 수상한 행동을 기억해.';drawRole();show('roleModal');updateHUD();sound(520,.18,'triangle',.08);if(cfg.musicOn)musicOn()}
+game={actors,player:actors[0],role,mode:'role',time:0,tasks:[],meetingCount:cfg.meetings,emergencyLeft:cfg.meetings,sabotage:null,sabotageCd:0,bodySerial:0,reportSerial:0,win:null,events:[],playerStatements:[],lastHud:0,walk:new Uint8Array(COLS*ROWS),vision:cfg.vision,killCount:0,reportCount:0,started:Date.now(),meetingData:null,task:null,repair:null,vented:null,doorBlocks:[]};
+game.walk=buildWalk();assignTasks();game.doorBlocks=[];cam.x=game.player.x;cam.y=game.player.y;fanCache=null;fanTimer=0;keys={};hideAll();$('#game').classList.add('active');$('#game').style.setProperty('display','block','important');$('#title').style.setProperty('display','none','important');$('#roleName').textContent=role==='impostor'?'방해자':'크루원';$('#roleDesc').textContent=role==='impostor'?'정체를 숨기고 승무원을 제거해.':'임무를 수행하고 방해자를 찾아내.';$('#roleTip').textContent=role==='impostor'?'Q로 가까운 크루원에게 행동. V로 환풍구 이동.':'임무를 완료하고 수상한 행동을 기억해.';drawRole();show('roleModal');updateHUD();sound(520,.18,'triangle',.08);if(cfg.musicOn)musicOn()}
 function assignTasks(){let serial=1;for(const a of game.actors){if(a.role==='impostor')continue;let count=a.id===0?+cfg.tasks:2;const pool=TASKS.slice().sort(()=>Math.random()-.5);for(let i=0;i<count;i++)game.tasks.push({id:serial++,owner:a.id,station:pool[i],done:false,progress:0})}}
 function drawRole(){const c=$('#roleCanvas'),g=c.getContext('2d');g.clearRect(0,0,110,115);drawSuit(g,55,52,game.role==='impostor'?'#db4b56':'#459ad0',0,0,1,true)}
 function drawSuit(g,x,y,color,angle,walk,scale,staticMode){
@@ -299,12 +301,24 @@ function saveForm(){cfg.ai=+$('#aiCount').value;cfg.imps=+$('#impCount').value;c
 window.__chodeungMenuAction=(action)=>{try{if(action==='play'){loadForm();$('#saveConfig').dataset.launch='1';show('configModal');sound(470,.07)}else if(action==='settings'){loadForm();$('#saveConfig').dataset.launch='0';show('configModal')}else if(action==='how'){show('howModal')}}catch(err){console.error(err);toast('메뉴 오류: '+(err.message||err))}};['playBtn','settingsBtn','howBtn'].forEach((id)=>{const el=$('#'+id);if(el)el.addEventListener('click',()=>window.__chodeungMenuAction(id==='playBtn'?'play':id==='settingsBtn'?'settings':'how'))});$('#saveConfig').onclick=()=>{try{const launch=$('#saveConfig').dataset.launch==='1';saveForm();if(launch)startGame();else toast('설정을 저장했어.')}catch(err){console.error(err);toast('시작 오류: '+(err.message||err))}};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='ventModal'){exitVent();return}hide(b.dataset.close);if(b.dataset.close==='configModal')$('#saveConfig').dataset.launch='0'}));
 function hideAll(){document.querySelectorAll('.modal').forEach(m=>{if(m.contains(document.activeElement))document.activeElement.blur();m.inert=true;m.classList.remove('show');m.style.setProperty('display','none','important');m.setAttribute('aria-hidden','true')})}
-function updateHUD(){if(!game)return;const completed=game.tasks.filter(t=>t.done).length,total=game.tasks.length,p=total?completed/total:0;$('#taskBar').style.width=(p*100)+'%';$('#taskPercent').textContent=Math.round(p*100)+'%';$('#taskCount').textContent=completed+' / '+total;$('#roleTag').innerHTML='역할 <strong>'+(game.role==='impostor'?'방해자':game.player.ghost?'유령':'크루원')+'</strong>';const list=game.tasks.filter(t=>t.owner===0);$('#myTasks').innerHTML=list.length?list.map(t=>'<div class="taskLine"><span>'+t.station.name+'</span><em>'+(t.done?'완료':'미완료')+'</em></div>').join(''):'<div class="taskLine">임무 없음</div>';$('#killBtn').style.display=game.role==='impostor'&&!game.player.ghost?'flex':'none';$('#sabotageBtn').style.display=game.role==='impostor'?'flex':'none';$('#ventBtn').style.display=game.role==='impostor'&&game.player.alive?'flex':'none';$('#killBtn').disabled=game.role==='impostor'&&game.player.killCd>0;$('#killBtn').innerHTML='<b>Q</b>'+(game.player.killCd>0?Math.ceil(game.player.killCd)+'초':'행동');$('#reportBtn').disabled=!game.player.alive||game.player.ghost;$('#useBtn').disabled=!game.player.alive&&!game.player.ghost}
+function updateHUD(){
+ if(!game)return;
+ const completed=game.tasks.filter(t=>t.done).length,total=game.tasks.length,p=total?completed/total:0;
+ $('#taskBar').style.width=(p*100)+'%';$('#taskPercent').textContent=Math.round(p*100)+'%';$('#taskCount').textContent=completed+' / '+total+' 완료';
+ $('#roleTag').innerHTML='역할 <strong>'+(game.role==='impostor'?'방해자':game.player.ghost?'유령':'크루원')+'</strong>';
+ const list=game.tasks.filter(t=>t.owner===0);
+ $('#myTasks').innerHTML=list.length?list.map(t=>'<div class="taskLine"><span>'+t.station.name+'</span><em>'+(t.done?'완료':'미완료')+'</em></div>').join(''):'<div class="taskLine">임무 없음</div>';
+ const comms=!!(game.sabotage&&game.sabotage.type==='comms');$('#myTasks').style.display=comms?'none':'';$('#taskSignal').style.display=comms?'block':'none';
+ const banner=$('#sabotageBanner');if(game.sabotage){banner.style.display='block';banner.textContent=({lights:'⚠ 조명 교란',reactor:'⚠ 원자로 안정화 필요',oxygen:'⚠ 산소 시스템 복구 필요',comms:'⚠ 통신 장애',doors:'⚠ 선내 문 봉쇄'})[game.sabotage.type]+' · '+Math.max(0,Math.ceil(game.sabotage.time))+'초'}else banner.style.display='none';
+ $('#killBtn').style.display=game.role==='impostor'&&!game.player.ghost?'flex':'none';$('#sabotageBtn').style.display=game.role==='impostor'?'flex':'none';$('#ventBtn').style.display=game.role==='impostor'&&game.player.alive?'flex':'none';
+ $('#killBtn').disabled=game.role==='impostor'&&game.player.killCd>0;$('#killBtn').innerHTML='<b>Q</b>'+(game.player.killCd>0?Math.ceil(game.player.killCd)+'초':'행동');
+ $('#reportBtn').disabled=!game.player.alive||game.player.ghost;$('#useBtn').disabled=!game.player.alive&&!game.player.ghost;
+}
 function timerText(){const s=Math.floor(game.time),m=Math.floor(s/60);$('#timer').textContent=String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function nearestPlayerTask(){return game.tasks.filter(t=>t.owner===0&&!t.done).map(t=>({t,d:dist(game.player,t.station)})).sort((a,b)=>a.d-b.d)[0]}
 function nearestVent(a){return VENTS.map(v=>({v,d:dist(a,v)})).sort((x,y)=>x.d-y.d)[0]}
 function nearestBody(a){return game.actors.filter(x=>x.body&&!x.reported).map(x=>({a:x,d:dist(a,x)})).sort((x,y)=>x.d-y.d)[0]}
-function interact(){if(!game||game.mode!=='playing'||vented)return;const a=game.player;if(game.sabotage&&game.role==='crew'&&a.alive&&!a.ghost){const rp=nearestRepair(a);if(rp&&rp.d<90){openRepair();return}}
+function interact(){if(!game||game.mode!=='playing'||vented)return;const a=game.player;if(game.sabotage&&game.role==='crew'&&a.alive&&!a.ghost){const rp=nearestRepair(a);if(rp&&rp.d<90){openRepair();return}}if(dist(a,ADMIN_PANEL)<95){openAdminMap();return}if(dist(a,VITALS_PANEL)<95){openVitals();return}
 const emergency={x:1560,y:405};if(a.alive&&game.emergencyLeft>0&&dist(a,emergency)<135){beginMeeting('긴급 회의 버튼이 눌렸어.',null);return}
 if(game.role==='impostor'){const vent=nearestVent(a);if(vent&&vent.d<55){startVent();return}if(dist(a,{x:930,y:1050})<100){openCCTV();return}toast('Q 행동 · V 벤트 · M 사보타주');return}
 const n=nearestPlayerTask();if(n&&n.d<78){openTask(n.t);return}
@@ -315,7 +329,7 @@ function report(){if(!game||game.mode!=='playing'||!game.player.alive||vented)re
 function witnessed(killer,target){return game.actors.some(a=>a.alive&&!a.ghost&&a.id!==killer.id&&a.id!==target.id&&dist(a,killer)<300&&rayVisible(a,killer)&&rayVisible(a,target))}
 function kill(killer,target){if(!target||!target.alive||target.ghost||killer.killCd>0||witnessed(killer,target))return false;target.alive=false;target.ghost=true;target.body=true;target.reported=false;killer.killCd=cfg.killCd;game.events.push({type:'kill',killer:killer.id,target:target.id,time:game.time,room:roomName(target.x,target.y)});game.actors.forEach(a=>{if(a.alive&&a.id!==killer.id&&a.id!==target.id&&dist(a,killer)<360&&rayVisible(a,killer)){a.memory.kills.push({killer:killer.id,room:roomName(killer.x,killer.y),time:game.time})}});if(killer.id===0)game.killCount++;sound(95,.25,'sawtooth',.12);checkWin();return true}
 function doKill(){if(!game||game.mode!=='playing'||game.role!=='impostor'||!game.player.alive||vented)return;if(game.player.killCd>0){toast('행동 대기 '+Math.ceil(game.player.killCd)+'초');return}const target=game.actors.filter(a=>a.alive&&a.role==='crew'&&a.id!==0).map(a=>({a,d:dist(a,game.player)})).sort((a,b)=>a.d-b.d)[0];if(!target||target.d>72||witnessed(game.player,target.a)){sound(180,.08,'sine',.03);return}kill(game.player,target.a)}
-function sabotage(type,actor){if(!cfg.sabotage||game.sabotage||game.sabotageCd>0||game.mode!=='playing')return;const lethal=type==='reactor'||type==='oxygen';game.sabotage={type,time:lethal?40:55,required:lethal?2:1,fixed:new Set(),codes:{oxygen:['1974','1974']}};game.sabotageCd=25;hide('sabotageModal');game.events.push({type:'sabotage',name:type,time:game.time});sound(130,.35,'sawtooth',.12);toast(({lights:'조명이 꺼졌어.',reactor:'원자로 경보가 울려.',oxygen:'산소 경보가 울려.',comms:'통신에 장애가 발생했어.'})[type]);}
+function sabotage(type,actor){if(!cfg.sabotage||game.sabotage||game.sabotageCd>0||game.mode!=='playing')return;const lethal=type==='reactor'||type==='oxygen';if(type==='doors')game.doorBlocks=DOOR_BLOCKS.slice();game.sabotage={type,time:type==='doors'?14:lethal?40:55,required:lethal?2:1,fixed:new Set(),codes:{oxygen:['1974','1974']}};game.sabotageCd=25;hide('sabotageModal');game.events.push({type:'sabotage',name:type,time:game.time});sound(130,.35,'sawtooth',.12);toast(({lights:'조명이 교란됐어.',reactor:'원자로 경보가 울려.',oxygen:'산소 경보가 울려.',comms:'통신이 교란됐어.',doors:'여러 통로의 문이 잠겼어.'})[type]||'시스템 장애가 발생했어.');}
 $('#sabotageBtn').onclick=()=>{if(!game||game.mode!=='playing'||game.role!=='impostor')return;if(game.sabotage)toast('사보타주가 이미 진행 중이야.');else if(game.sabotageCd>0)toast('대기시간 '+Math.ceil(game.sabotageCd)+'초');else show('sabotageModal')};
 document.querySelectorAll('[data-sab]').forEach(b=>b.onclick=()=>sabotage(b.dataset.sab,game.player));
 function nearestRepair(a){if(!game.sabotage)return null;return(SAB_PADS[game.sabotage.type]||[]).filter(p=>!game.sabotage.fixed.has(p.id)).map(p=>({p,d:dist(a,p)})).sort((a,b)=>a.d-b.d)[0]}
@@ -375,11 +389,26 @@ else{a.aiState='FAKE_TASK';if(!a.target||a.repath<=0){const st=TASKS[rand(TASKS.
 }
 }
 function updateGhost(a,dt){if(a.role==='impostor')return;const task=game.tasks.filter(t=>t.owner===a.id&&!t.done).sort((x,y)=>dist(a,x.station)-dist(a,y.station))[0];if(task){if(dist(a,task.station)>32){if(!a.target||a.repath<=0){setTarget(a,task.station);a.repath=1.4}a.repath-=dt;moveActor(a,dt,150)}else{a.taskWait+=dt;if(a.taskWait>2){task.done=true;a.taskWait=0;checkWin()}}}}
-function updateSabotage(dt){game.sabotageCd=Math.max(0,game.sabotageCd-dt);if(!game.sabotage)return;game.sabotage.time-=dt;if(game.sabotage.time<=0){endGame(false,game.sabotage.type==='reactor'?'원자로 안정화에 실패했어.':'산소 시스템 복구에 실패했어.');return}
-for(const a of game.actors){if(!a.alive||a.role==='impostor')continue;const pad=nearestRepair(a);if(pad&&pad.d<42&&Math.random()<dt*.035){game.sabotage.fixed.add(pad.p.id);if(game.sabotage.fixed.size>=game.sabotage.required){game.sabotage=null;toast('시스템이 자동 복구됐어.');sound(750,.15)} }}}
+function updateSabotage(dt){game.sabotageCd=Math.max(0,game.sabotageCd-dt);if(!game.sabotage)return;game.sabotage.time-=dt;if(game.sabotage.time<=0){const type=game.sabotage.type;if(type==='reactor'||type==='oxygen'){endGame(false,type==='reactor'?'원자로 안정화에 실패했어.':'산소 시스템 복구에 실패했어.');return}game.sabotage=null;game.doorBlocks=[];toast(type==='doors'?'잠겼던 문이 다시 열렸어.':'시스템이 자동으로 정상화됐어.');sound(650,.16,'triangle',.06);return}
+for(const a of game.actors){if(!a.alive||a.role==='impostor')continue;const pad=nearestRepair(a);if(pad&&pad.d<42&&Math.random()<dt*.035){game.sabotage.fixed.add(pad.p.id);if(game.sabotage.fixed.size>=game.sabotage.required){game.sabotage=null;game.doorBlocks=[];toast('시스템이 자동 복구됐어.');sound(750,.15)}}}}
 function checkWin(){if(!game||game.win)return;const alive=game.actors.filter(a=>a.alive&&!a.ghost),imps=alive.filter(a=>a.role==='impostor').length,crew=alive.length-imps,done=game.tasks.filter(t=>t.done).length;if(imps===0){endGame(true,'모든 방해자가 퇴출됐어.');return}if(imps>=crew){endGame(false,'방해자 수가 크루원 수와 같아졌어.');return}if(game.tasks.length&&done===game.tasks.length){endGame(true,'전체 임무를 완료했어.');return}}
 function endGame(win,desc){if(game.win)return;game.win=win?'crew':'impostor';game.mode='result';cancelAnimationFrame(loopId);$('#resultEyebrow').textContent=win?'CREW VICTORY':'IMPOSTOR VICTORY';$('#resultTitle').textContent=win?'크루원 승리':'방해자 승리';$('#resultTitle').style.color=win?'#82e6b8':'#ff858d';$('#resultDesc').textContent=desc;const d=Math.floor(game.time),done=game.tasks.filter(t=>t.done).length,alive=game.actors.filter(a=>a.alive&&!a.ghost).length;$('#resultStats').innerHTML='<div class="stat"><strong>'+String(Math.floor(d/60)).padStart(2,'0')+':'+String(d%60).padStart(2,'0')+'</strong><span>플레이 시간</span></div><div class="stat"><strong>'+done+'/'+game.tasks.length+'</strong><span>완료 임무</span></div><div class="stat"><strong>'+alive+'</strong><span>생존 인원</span></div>';show('resultModal');musicOff();sound(win?880:130,.5,win?'triangle':'sawtooth',.1)}
 function beginMeeting(reason,reporter){startMeeting(reason,reporter)}
+function openAdminMap(){
+ if(!game||game.mode!=='playing')return;
+ game.mode='admin';const counts=new Map(ROOMS.map(r=>[r.name,0]));
+ for(const a of game.actors){if(a.alive&&!a.ghost){const room=roomName(a.x,a.y);if(counts.has(room))counts.set(room,counts.get(room)+1)}}
+ $('#adminRoomGrid').innerHTML=ROOMS.map(r=>'<div class="adminRoom"><span>'+r.name+'</span><strong>'+counts.get(r.name)+'</strong><small>생존 인원</small></div>').join('');
+ cancelAnimationFrame(loopId);show('adminModal');
+}
+function openVitals(){
+ if(!game||game.mode!=='playing')return;
+ game.mode='vitals';
+ $('#vitalsList').innerHTML=game.actors.map(a=>'<div class="vitalRow '+(a.alive?'':'dead')+'"><div class="vitalName"><span class="vitalDot"></span>'+a.name+'</div><span class="vitalState">'+(a.alive?'정상':'신호 없음')+'</span></div>').join('');
+ cancelAnimationFrame(loopId);show('vitalsModal');
+}
+$('#closeAdmin').onclick=()=>{hide('adminModal');if(game){game.mode='playing';resumeLoop()}};
+$('#closeVitals').onclick=()=>{hide('vitalsModal');if(game){game.mode='playing';resumeLoop()}};
 function openCCTV(){if(!game||game.mode!=='playing')return;game.mode='cctv';renderCCTV();show('cctvModal');cancelAnimationFrame(loopId);if(cctvTimer)clearInterval(cctvTimer);cctvTimer=setInterval(()=>{if(game&&game.mode==='cctv')renderCCTV()},180)}
 function renderCCTV(){CAMERAS.forEach((cam,i)=>{const c=$('#cam'+i),g=c.getContext('2d');g.fillStyle='#061421';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#244a61';for(let x=0;x<c.width;x+=30){g.beginPath();g.moveTo(x,0);g.lineTo(x,c.height);g.stroke()}for(let y=0;y<c.height;y+=30){g.beginPath();g.moveTo(0,y);g.lineTo(c.width,y);g.stroke()}for(const a of game.actors){if((!a.alive&&!a.body)||a.vented)continue;if(dist(a,cam)>360||!rayVisible(cam,a))continue;const x=c.width/2+(a.x-cam.x)*.34,y=c.height/2+(a.y-cam.y)*.34;g.fillStyle=a.body?'#c94b57':a.color;g.beginPath();g.ellipse(x,y,9,12,0,0,Math.PI*2);g.fill();g.fillStyle='#bdefff';g.beginPath();g.ellipse(x+3,y-3,5,3,0,0,Math.PI*2);g.fill()}g.fillStyle='#ff5559';g.fillRect(c.width-18,8,7,7);g.fillStyle='#8de4ee';g.font='10px Arial';g.fillText('LIVE',c.width-47,16)})}
 $('#closeCCTV').onclick=()=>{if(cctvTimer)clearInterval(cctvTimer);cctvTimer=0;hide('cctvModal');game.mode='playing';resumeLoop()};
@@ -399,12 +428,12 @@ function scaleView(){return Math.min(1280/1920,720/1080)*1.18}
 function render(){if(!game)return;ctx.clearRect(0,0,1280,720);const z=scaleView(),camX=cam.x,camY=cam.y;ctx.save();ctx.translate(640,360);ctx.scale(z,z);ctx.translate(-camX,-camY);drawWorld();ctx.restore();drawFog(z);drawMinimapIfVisible()}
 function drawWorld(){const bg=ctx.createLinearGradient(0,0,MW,MH);bg.addColorStop(0,'#132b40');bg.addColorStop(1,'#1b354b');ctx.fillStyle=bg;ctx.fillRect(0,0,MW,MH);
 for(let i=0;i<80;i++){const x=(i*193)%MW,y=(i*317)%MH;ctx.fillStyle='#8fc4e30b';ctx.fillRect(x,y,3,3)}
-HALLS.forEach(h=>drawHall(h));ROOMS.forEach(r=>drawRoom(r));drawRoomDetails();
+HALLS.forEach(h=>drawHall(h));ROOMS.forEach(r=>drawRoom(r));drawRoomDetails();drawDoors();
 TASKS.forEach(t=>{const active=game.tasks.some(k=>k.owner===0&&k.station.id===t.id&&!k.done);if(active&&game.role==='crew'&&dist(game.player,t)<game.vision+100){ctx.save();ctx.shadowColor='#72e7f0';ctx.shadowBlur=18;ctx.strokeStyle='#79e6f0';ctx.lineWidth=4;ctx.beginPath();ctx.arc(t.x,t.y,17,0,Math.PI*2);ctx.stroke();ctx.restore()}});
 VENTS.forEach(v=>drawVent(v));
 const drawables=[];game.actors.forEach(a=>{if(a.body&&(game.player.ghost||(dist(a,game.player)<game.vision&&rayVisible(game.player,a))))drawables.push({y:a.y,type:'body',a});if(a.alive&&!a.vented&&!a.ghost){const d=dist(a,game.player);if(a.id===0||game.player.ghost||a.sight>.015){const edge=game.player.ghost||a.id===0?1:clamp((game.vision*1.18-d)/(game.vision*.28),0,1);const fade=(a.id===0||game.player.ghost?1:a.sight)*edge;drawables.push({y:a.y,type:'actor',a,fade})}}else if(a.ghost&&game.player.ghost)drawables.push({y:a.y,type:'ghost',a})});
 drawables.sort((a,b)=>a.y-b.y);for(const o of drawables){if(o.type==='actor'){ctx.save();ctx.globalAlpha=o.fade===undefined?1:o.fade;drawActor(o.a);ctx.restore()}else if(o.type==='body')drawBody(o.a);else drawGhost(o.a)}
-if(game.sabotage){ctx.save();ctx.fillStyle=game.sabotage.type==='lights'?'#00000025':'#a51e2b12';ctx.fillRect(0,0,MW,MH);ctx.restore()}
+if(game.sabotage&&game.sabotage.type==='lights'){ctx.save();ctx.fillStyle='#00000018';ctx.fillRect(0,0,MW,MH);ctx.restore()}
 }
 function drawHall(h){
   ctx.save();
@@ -431,7 +460,17 @@ function drawHall(h){
   ctx.fillStyle='#102a3dcc';ctx.beginPath();ctx.roundRect(r.x+17,r.y+15,Math.min(154,r.w-34),25,7);ctx.fill();
   ctx.fillStyle='#f0f8ff';ctx.font='bold 13px Arial';ctx.textAlign='left';ctx.fillText(r.name.toUpperCase(),r.x+27,r.y+32);
   ctx.restore();
-}function drawWallFronts(){/* Walls are drawn as flat room outlines before the actors. */}function drawConsole(x,y,w,h,label){
+}function drawDoors(){
+ if(!game||!game.doorBlocks||!game.doorBlocks.length)return;
+ for(const d of game.doorBlocks){
+  ctx.save();ctx.fillStyle='#8f303b';ctx.beginPath();ctx.roundRect(d.x,d.y,d.w,d.h,4);ctx.fill();
+  ctx.strokeStyle='#ff9b83';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#ffd5aa';ctx.lineWidth=1.5;
+  if(d.w>d.h){for(let x=d.x+8;x<d.x+d.w-4;x+=11){ctx.beginPath();ctx.moveTo(x,d.y+3);ctx.lineTo(x,d.y+d.h-3);ctx.stroke()}}
+  else{for(let y=d.y+8;y<d.y+d.h-4;y+=11){ctx.beginPath();ctx.moveTo(d.x+3,y);ctx.lineTo(d.x+d.w-3,y);ctx.stroke()}}
+  ctx.restore();
+ }
+}
+function drawWallFronts(){/* Flat 2D walls are drawn as room outlines. */}function drawConsole(x,y,w,h,label){
   ctx.save();
   ctx.fillStyle='#101f2d';ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.fill();
   ctx.strokeStyle='#8ba8ba';ctx.lineWidth=2;ctx.stroke();
@@ -446,7 +485,7 @@ function drawHall(h){
   ctx.fillStyle='#496477';ctx.beginPath();ctx.ellipse(x,y-3,rx-7,ry-7,0,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle='#d7edf21c';ctx.lineWidth=2;ctx.stroke();
   ctx.restore();
-}function drawRoomDetails(){drawTable(1555,400,92,66);drawConsole(1540,388,38,24,'EMERGENCY');drawConsole(985,425,85,48,'MED SCAN');drawConsole(665,1850,90,50,'WIRING');drawConsole(2310,400,90,50,'ASTEROIDS');drawConsole(345,900,95,50,'REACTOR');drawConsole(1665,1110,85,45,'CARD');drawConsole(1780,580,80,45,'GARBAGE');drawConsole(2780,1260,95,55,'NAV');drawConsole(2450,820,80,48,'O2');drawConsole(295,1715,78,45,'COMMS');drawConsole(435,1782,75,38,'POWER');drawConsole(880,1020,100,52,'CCTV');
+}function drawRoomDetails(){drawTable(1555,400,92,66);drawConsole(1540,388,38,24,'EMERGENCY');drawConsole(985,425,85,48,'MED SCAN');drawConsole(665,1850,90,50,'WIRING');drawConsole(2310,400,90,50,'ASTEROIDS');drawConsole(345,900,95,50,'REACTOR');drawConsole(1665,1110,85,45,'CARD');drawConsole(1780,580,80,45,'GARBAGE');drawConsole(2780,1260,95,55,'NAV');drawConsole(2450,820,80,48,'O2');drawConsole(295,1715,78,45,'COMMS');drawConsole(435,1782,75,38,'POWER');drawConsole(880,1020,100,52,'CCTV');drawConsole(1680,890,86,48,'ADMIN');drawConsole(950,1110,78,46,'VITALS');
 for(const [x,y]of [[290,730],[290,900],[370,730]]){ctx.fillStyle='#243849';ctx.beginPath();ctx.roundRect(x,y,65,110,9);ctx.fill();ctx.strokeStyle='#8ca9ba55';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#dba75a';ctx.fillRect(x+10,y+12,45,7)}
 for(const [x,y]of [[890,260],[1025,260]]){ctx.fillStyle='#102333';ctx.beginPath();ctx.roundRect(x,y,90,52,9);ctx.fill();ctx.fillStyle='#b4c8d3';ctx.beginPath();ctx.roundRect(x+6,y+7,78,36,7);ctx.fill()}
 for(let i=0;i<3;i++){ctx.fillStyle='#263f53';ctx.beginPath();ctx.roundRect(950+i*125,1505,82,72,8);ctx.fill();ctx.strokeStyle='#9ab4c455';ctx.stroke()}
@@ -477,7 +516,7 @@ function drawActor(a){
   ctx.fillStyle='#eff8ff';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(a.name,a.x,a.y-49);ctx.shadowBlur=0;
 }function drawBody(a){ctx.save();ctx.translate(a.x,a.y);ctx.rotate(-.65);ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,13,30,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=a.color;ctx.beginPath();ctx.roundRect(-27,-12,49,27,12);ctx.fill();ctx.strokeStyle='#071827';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#c8f1fc';ctx.beginPath();ctx.roundRect(4,-10,25,16,8);ctx.fill();ctx.stroke();ctx.strokeStyle='#f1f0e7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-18,5);ctx.lineTo(-5,13);ctx.lineTo(4,5);ctx.lineTo(15,13);ctx.stroke();ctx.lineWidth=3;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-8+i*6,9);ctx.lineTo(-10+i*6,17);ctx.stroke()}ctx.restore()}
 function drawGhost(a){ctx.save();ctx.globalAlpha=.48;ctx.translate(a.x,a.y+Math.sin(game.time*3+a.id)*5);ctx.shadowColor='#9cf4f2';ctx.shadowBlur=20;ctx.fillStyle='#a8f0ef';ctx.beginPath();ctx.ellipse(0,0,18,25,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e7ffff';ctx.beginPath();ctx.ellipse(3,-7,9,6,0,0,Math.PI*2);ctx.fill();ctx.restore()}
-function rayFan(){const a=game.player,rad=game.sabotage?.type==='lights'?cfg.vision*.38:cfg.vision,points=[];for(let i=0;i<240;i++){const ang=i*Math.PI*2/240,dx=Math.cos(ang),dy=Math.sin(ang);let d=0;for(;d<rad;d+=12){const x=a.x+dx*d,y=a.y+dy*d;if(!onFloor(x,y)||BLOCKS.some(b=>inRect(x,y,b)))break}points.push({x:a.x+dx*Math.max(0,d-6),y:a.y+dy*Math.max(0,d-6)})}return{points,rad}}
+function rayFan(){const a=game.player,rad=game.sabotage?.type==='lights'?cfg.vision*.38:cfg.vision,points=[];for(let i=0;i<240;i++){const ang=i*Math.PI*2/240,dx=Math.cos(ang),dy=Math.sin(ang);let d=0;for(;d<rad;d+=12){const x=a.x+dx*d,y=a.y+dy*d;if(!onFloor(x,y)||BLOCKS.some(b=>inRect(x,y,b))||(game&&game.doorBlocks||[]).some(b=>inRect(x,y,b)))break}points.push({x:a.x+dx*Math.max(0,d-6),y:a.y+dy*Math.max(0,d-6)})}return{points,rad}}
 let fanCache=null,fanTimer=0;
 function drawFog(z){
   if(game.player.ghost||!game.sabotage||game.sabotage.type!=='lights')return;
@@ -502,6 +541,7 @@ function exitVent(){vented=false;game.player.vented=false;hide('ventModal');soun
 $('#ventBtn').onclick=startVent;
 $('#useBtn').onclick=interact;$('#reportBtn').onclick=report;$('#killBtn').onclick=doKill;
 $('#mapBtn').onclick=()=>{const m=$('#minimap');m.classList.toggle('show');if(m.classList.contains('show'))drawMiniMap()};
+$('#taskToggleBtn').onclick=()=>{const panel=$('#taskPanel'),collapsed=panel.classList.toggle('collapsed');$('#taskToggleBtn').textContent=collapsed?'펼치기⌄':'접기⌃';$('#taskToggleBtn').setAttribute('aria-expanded',String(!collapsed))};
 $('#pauseBtn').onclick=()=>{if(game&&game.mode==='playing'){game.mode='pause';keys={};show('pauseModal');cancelAnimationFrame(loopId)}};
 $('#resume').onclick=()=>{hide('pauseModal');game.mode='playing';resumeLoop()};
 $('#pauseSettings').onclick=()=>{loadForm();$('#saveConfig').dataset.launch='0';show('configModal')};
