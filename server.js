@@ -10,7 +10,23 @@ const DEFAULT_SETTINGS={impostors:1,discussionTime:15,votingTime:120,voteChanges
 function cleanSettings(v={},humanCount=2){const n=(x,d,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(x))?Math.round(Number(x)):d));const maxImpostors=Math.min(4,Math.max(1,Math.floor(humanCount/3)));return{impostors:n(v.impostors,1,1,maxImpostors),discussionTime:n(v.discussionTime,15,0,120),votingTime:n(v.votingTime,120,15,300),voteChanges:n(v.voteChanges,1,0,10),emergencyMeetings:n(v.emergencyMeetings,1,0,5),taskCount:n(v.taskCount,5,1,10),vision:n(v.vision,360,220,480),killCooldown:n(v.killCooldown,25,10,60),speed:n(v.speed,220,140,320),difficulty:['easy','normal','hard'].includes(v.difficulty)?v.difficulty:'normal',sabotage:v.sabotage!==false};}
 function snapshot(r){return{code:r.code,hostId:r.hostId,maxPlayers:r.maxPlayers,playerCount:r.players.size,settings:cleanSettings(r.settings,r.players.size),players:[...r.players.values()].map(p=>({id:p.id,name:p.name,host:p.id===r.hostId,ready:p.ready})),started:r.started}}
 function broadcast(r,type='room_state',data={}){const payload={type,...data,room:snapshot(r)};for(const p of r.players.values())send(p.ws,type,payload)}
-function remove(peer){if(!peer.roomCode)return;const r=rooms.get(peer.roomCode);if(!r)return;r.players.delete(peer.id);if(!r.players.size)rooms.delete(r.code);else{if(r.hostId===peer.id){const n=r.players.values().next().value;r.hostId=n.id;r.hostName=n.name}broadcast(r)}persist()}
+function remove(peer){
+ if(!peer.roomCode)return;
+ const r=rooms.get(peer.roomCode);if(!r)return;
+ const wasHost=r.hostId===peer.id;
+ r.players.delete(peer.id);
+ if(!r.players.size)rooms.delete(r.code);
+ else{
+  if(wasHost){
+   for(const member of r.players.values())send(member.ws,'game_aborted',{reason:'방장이 연결을 종료했습니다.'});
+   const next=r.players.values().next().value;
+   r.hostId=next.id;r.hostName=next.name;r.started=false;
+   for(const member of r.players.values())member.ready=false;
+  }
+  broadcast(r);
+ }
+ persist()
+}
 const server=http.createServer((req,res)=>{let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname)}catch{return res.writeHead(400).end('Bad Request')}if(pathname==='/health')return res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,rooms:rooms.size}));let file=path.resolve(ROOT,'.'+pathname);if(!file.startsWith(ROOT+path.sep)&&file!==path.join(ROOT,'index.html'))return res.writeHead(403).end('Forbidden');if(pathname==='/')file=path.join(ROOT,'index.html');fs.readFile(file,(e,b)=>{if(e)return res.writeHead(404).end('Not Found');res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store'});res.end(b)})});
 const wss=new WebSocketServer({server,maxPayload:65536});wss.on('connection',ws=>{const p={id:crypto.randomUUID(),ws,name:'플레이어',roomCode:null};send(ws,'connected',{id:p.id});ws.on('message',raw=>{let m;try{m=JSON.parse(raw.toString())}catch{return send(ws,'error',{message:'잘못된 요청입니다.'})}if(!m||typeof m.type!=='string')return;
 if(m.type==='create_room'){if(p.roomCode)remove(p);let code;do{code=code6()}while(rooms.has(code));p.name=safeName(m.name);p.roomCode=code;const r={code,hostId:p.id,hostName:p.name,createdAt:Date.now(),maxPlayers:15,started:false,settings:{...DEFAULT_SETTINGS},players:new Map()};r.players.set(p.id,{id:p.id,name:p.name,ready:true,ws,host:true});rooms.set(code,r);persist();send(ws,'room_joined',{room:snapshot(r),you:p.id});broadcast(r);return}
