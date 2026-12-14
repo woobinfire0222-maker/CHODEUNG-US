@@ -26,7 +26,7 @@ modal.innerHTML=[
 '</div><div class="onlineHint">방해자 수의 최댓값은 실제 접속 인원에 따라 자동 제한됩니다. AI 플레이어는 온라인 방에 들어오지 않습니다.</div></section>',
 '<div class="onlinePlayers" id="onlinePlayers"></div><div class="onlineActions"><button class="onlinePrimary" id="onlineReady">준비 완료</button><button id="onlineStart">게임 시작</button><button id="onlineLeave">나가기</button></div>',
 '<div class="onlineChat" id="onlineChat"></div><div class="onlineChatRow"><input id="onlineChatInput" maxlength="120" placeholder="대화 내용을 입력하세요"><button id="onlineChatSend">전송</button></div></div>',
-'<div class="onlineHint">방장 컴퓨터에서 Node.js 서버를 실행해야 합니다. 같은 Wi-Fi에서는 방장의 내부 IP로 접속할 수 있습니다. 다른 네트워크에서는 WSS 터널 주소가 필요합니다. 최대 15명입니다.</div></div>'
+'<div class="onlineHint">방장 컴퓨터에서 Node.js 서버를 실행해야 합니다. 같은 Wi-Fi에서는 방장의 내부 IP로 접속할 수 있습니다. 다른 네트워크에서는 WSS 터널 주소가 필요합니다. 최소 3명, 최대 15명입니다.</div></div>'
 ].join('');document.body.append(modal);
 const $=id=>document.getElementById(id);let ws=null,room=null,you=null,ready=false,host=false;
 const DEFAULT_SETTINGS={impostors:1,discussionTime:15,votingTime:120,voteChanges:1,emergencyMeetings:1,taskCount:5,vision:360,killCooldown:25,speed:220,difficulty:'normal',sabotage:true};
