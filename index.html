@@ -517,7 +517,7 @@ function updateHUD(){
  const banner=$('#sabotageBanner');if(game.sabotage){banner.style.display='block';banner.textContent=({lights:'⚠ 조명 교란',reactor:'⚠ 원자로 안정화 필요',oxygen:'⚠ 산소 시스템 복구 필요',comms:'⚠ 통신 장애',doors:'⚠ 선내 문 봉쇄'})[game.sabotage.type]+' · '+Math.max(0,Math.ceil(game.sabotage.time))+'초'}else banner.style.display='none';
  $('#killBtn').style.display=game.role==='impostor'&&!game.player.ghost?'flex':'none';$('#sabotageBtn').style.display=game.role==='impostor'?'flex':'none';$('#ventBtn').style.display=game.role==='impostor'&&game.player.alive?'flex':'none';
  $('#killBtn').disabled=game.role==='impostor'&&game.player.killCd>0;$('#killBtn').innerHTML='<b>Q</b>'+(game.player.killCd>0?Math.ceil(game.player.killCd)+'초':'행동');
- $('#reportBtn').disabled=!game.player.alive||game.player.ghost;$('#useBtn').disabled=!game.player.alive&&!game.player.ghost;if(game.online){$('#restart').disabled=true;$('#pauseSettings').disabled=true;$('#pauseBtn').disabled=true}updateTaskPointer();
+ $('#reportBtn').disabled=!game.player.alive||game.player.ghost;$('#useBtn').disabled=!game.player.alive&&!game.player.ghost;if(game.online){$('#restart').disabled=true;$('#pauseSettings').disabled=true;$('#pauseBtn').disabled=false}updateTaskPointer();
 }
 function timerText(){const s=Math.floor(game.time),m=Math.floor(s/60);$('#timer').textContent=String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function nearestPlayerTask(){return game.tasks.filter(t=>game.role==='crew'&&t.owner===0&&t.required!==false&&!t.done).map(t=>({t,d:dist(game.player,t.station)})).sort((a,b)=>a.d-b.d)[0]}
@@ -908,8 +908,8 @@ $('#ventBtn').onclick=startVent;
 $('#useBtn').onclick=interact;$('#reportBtn').onclick=report;$('#killBtn').onclick=doKill;
 $('#mapBtn').onclick=()=>{const m=$('#minimap');m.classList.toggle('show');if(m.classList.contains('show'))drawMiniMap()};
 $('#taskToggleBtn').onclick=()=>{const panel=$('#taskPanel'),collapsed=panel.classList.toggle('collapsed');$('#taskToggleBtn').textContent=collapsed?'펼치기⌄':'접기⌃';$('#taskToggleBtn').setAttribute('aria-expanded',String(!collapsed))};
-$('#pauseBtn').onclick=()=>{if(game&&game.mode==='playing'){game.mode='pause';keys={};show('pauseModal');cancelAnimationFrame(loopId)}};
-$('#resume').onclick=()=>{hide('pauseModal');game.mode='playing';resumeLoop()};
+$('#pauseBtn').onclick=()=>{if(game&&game.online){$('#pauseModal').querySelector('h2').textContent='온라인 메뉴';$('#pauseModal').querySelector('.sub').textContent='게임은 계속 진행됩니다.';$('#resume').textContent='계속하기';$('#pauseSettings').style.display='none';$('#restart').style.display='none';$('#mainMenu').textContent='온라인 방 나가기';show('pauseModal');return}if(game&&game.mode==='playing'){$('#pauseModal').querySelector('h2').textContent='일시정지';$('#pauseModal').querySelector('.sub').textContent='게임 시간이 멈췄어.';$('#resume').textContent='게임 재개';$('#pauseSettings').style.display='';$('#restart').style.display='';$('#mainMenu').textContent='메인 메뉴';game.mode='pause';keys={};show('pauseModal');cancelAnimationFrame(loopId)}};
+$('#resume').onclick=()=>{hide('pauseModal');if(game){if(!game.online)game.mode='playing';resumeLoop()}};
 $('#pauseSettings').onclick=()=>{loadForm();$('#saveConfig').dataset.launch='0';show('configModal')};
 $('#restart').onclick=()=>{if(game&&game.online){toast('온라인 다시 시작 기능은 아직 연결 중입니다. 메인 메뉴로 나가 주세요.');return}hideAll();startGame()};
 $('#mainMenu').onclick=toMenu;
