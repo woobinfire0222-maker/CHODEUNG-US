@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>CHODEUNG US</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;600;700;800;900&display=swap');
+:root{--ink:#f4f8ff;--muted:#a8b8ca;--cyan:#75e5f5;--blue:#4c9dff;--panel:rgba(9,20,37,.78);--line:rgba(177,214,255,.18)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050c17;color:var(--ink);font-family:'Noto Sans KR',sans-serif}body{overflow:hidden}
+.scene{position:relative;min-height:100svh;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 72% 38%,#19395b 0,#10243c 31%,#091526 64%,#050b14 100%)}
+.scene:before{content:"";position:absolute;inset:0;z-index:-3;background:linear-gradient(115deg,transparent 25%,rgba(86,180,255,.08) 50%,transparent 72%),radial-gradient(circle at 15% 20%,rgba(72,147,221,.14),transparent 28%)}
+.stars,.stars:before,.stars:after{position:absolute;inset:-20%;content:"";pointer-events:none;background-image:radial-gradient(2px 2px at 12% 18%,#d8f5ff 55%,transparent 60%),radial-gradient(1px 1px at 38% 66%,#fff 55%,transparent 60%),radial-gradient(2px 2px at 71% 28%,#9adfff 55%,transparent 60%),radial-gradient(1px 1px at 88% 78%,#fff 55%,transparent 60%),radial-gradient(1px 1px at 55% 11%,#fff 55%,transparent 60%);background-size:420px 330px;opacity:.7;animation:drift 70s linear infinite}.stars:before{transform:translate(80px,120px) scale(1.3);opacity:.5}.stars:after{transform:translate(-130px,-90px) scale(.8);opacity:.4}@keyframes drift{to{transform:translate3d(100px,70px,0)}}
+.planet{position:absolute;width:min(48vw,590px);aspect-ratio:1;right:-8%;top:8%;border-radius:50%;background:radial-gradient(circle at 34% 30%,#527d9f 0,#294d70 26%,#142c49 56%,#09182a 72%);box-shadow:inset -35px -28px 70px #020914,0 0 100px rgba(57,148,218,.16);opacity:.7;z-index:-2}.planet:after{content:"";position:absolute;inset:18% -14%;border:14px solid rgba(114,191,221,.17);border-left-color:transparent;border-right-color:rgba(114,191,221,.08);border-radius:50%;transform:rotate(-19deg);filter:blur(1px)}
+.floor{position:absolute;bottom:-19%;left:-10%;width:120%;height:52%;background:linear-gradient(180deg,rgba(32,72,105,.12),rgba(6,15,27,.95));border-top:1px solid rgba(144,206,245,.25);transform:perspective(480px) rotateX(53deg);transform-origin:top;z-index:-1}.floor:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(125,194,231,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(125,194,231,.12) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(#000,transparent 80%)}
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:26px 4.5vw;z-index:5}.brand-mini{font-weight:900;letter-spacing:.16em;font-size:12px;color:#d5eaff}.status{display:flex;align-items:center;gap:9px;color:#9fb4c9;font-size:12px;letter-spacing:.08em}.dot{width:7px;height:7px;border-radius:50%;background:#7ce6b3;box-shadow:0 0 12px #7ce6b3}
+.layout{position:relative;z-index:2;min-height:100svh;display:grid;grid-template-columns:minmax(320px,490px) 1fr;align-items:center;padding:90px 7vw 65px;gap:2vw}
+.menu{width:min(100%,460px);position:relative}.eyebrow{font-size:11px;letter-spacing:.34em;color:var(--cyan);font-weight:800;margin-bottom:14px}.logo{font-family:'Black Han Sans',sans-serif;font-size:clamp(62px,8.4vw,108px);line-height:.94;letter-spacing:-.055em;margin:0;text-shadow:0 5px 0 #143b58,0 12px 40px rgba(0,0,0,.45)}.logo span{display:block;color:#8de7f2;font-size:.52em;letter-spacing:.12em;margin-top:12px;text-shadow:0 3px 0 #17475c}
+.tagline{margin:24px 0 31px;color:#c0d0df;font-size:14px;letter-spacing:.04em}.menu-list{display:grid;gap:10px}.menu-btn{position:relative;width:100%;height:57px;border:1px solid rgba(158,204,239,.24);border-radius:13px;background:linear-gradient(110deg,rgba(28,55,83,.9),rgba(12,28,48,.88));color:#f3f8ff;text-align:left;padding:0 20px;display:flex;align-items:center;justify-content:space-between;font:700 15px 'Noto Sans KR',sans-serif;cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;box-shadow:0 8px 24px rgba(0,0,0,.15);overflow:hidden}.menu-btn:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--cyan);opacity:0;transition:opacity .18s}.menu-btn:hover{transform:translateX(5px);border-color:rgba(117,229,245,.72);background:linear-gradient(110deg,rgba(36,79,111,.96),rgba(15,38,62,.95));box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 22px rgba(81,192,222,.09)}.menu-btn:hover:before{opacity:1}.menu-btn.primary{background:linear-gradient(105deg,#65d9e8,#4b9fe9);border-color:transparent;color:#061725;box-shadow:0 10px 30px rgba(65,173,219,.22)}.menu-btn.primary:hover{background:linear-gradient(105deg,#8cecf3,#6cb5ff)}.btn-left{display:flex;align-items:center;gap:14px}.btn-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.09);font-size:15px}.primary .btn-icon{background:rgba(0,25,45,.12)}.arrow{font-size:18px;color:#a8c8dd}.primary .arrow{color:#10354b}.menu-foot{display:flex;justify-content:space-between;margin-top:23px;color:#8299af;font-size:10px;letter-spacing:.1em}.menu-foot strong{color:#bfd4e7;font-weight:700}
+.hero{position:relative;min-height:500px;display:flex;align-items:center;justify-content:center}.ship{position:absolute;width:min(58vw,720px);height:350px;right:0;top:50%;transform:translateY(-48%);border-radius:46% 54% 36% 40%;background:linear-gradient(145deg,rgba(65,105,137,.26),rgba(10,25,43,.72));border:1px solid rgba(164,211,239,.2);box-shadow:inset 0 0 80px rgba(117,191,230,.09),0 45px 100px rgba(0,0,0,.35);clip-path:polygon(8% 20%,34% 5%,76% 8%,97% 37%,91% 78%,64% 95%,23% 88%,2% 56%);backdrop-filter:blur(3px)}.ship:before{content:"";position:absolute;inset:18% 14%;border:1px solid rgba(159,211,240,.17);clip-path:polygon(5% 15%,35% 0,95% 20%,88% 82%,50% 100%,0 70%)}.window{position:absolute;top:31%;left:32%;width:35%;height:23%;border-radius:18px;background:linear-gradient(135deg,rgba(133,225,242,.35),rgba(49,109,155,.14));border:1px solid rgba(164,233,255,.35);box-shadow:0 0 40px rgba(81,190,229,.16),inset 0 0 20px rgba(150,226,255,.12);transform:skew(-12deg)}
+.crew{position:absolute;width:150px;height:190px;filter:drop-shadow(0 22px 20px rgba(0,0,0,.42));animation:float 4s ease-in-out infinite}.crew.one{right:24%;top:22%;transform:scale(.92);animation-delay:-1.2s}.crew.two{right:7%;top:48%;transform:scale(.72);animation-delay:-2.5s}.crew.three{right:43%;top:55%;transform:scale(.58);animation-delay:-.5s}.body-shape{position:absolute;left:25px;top:16px;width:100px;height:132px;border-radius:48px 48px 34px 34px;background:linear-gradient(110deg,var(--s1),var(--s2) 54%,var(--s3));border:5px solid rgba(5,19,32,.8);box-shadow:inset -12px -10px 0 rgba(0,0,0,.13),inset 9px 8px 0 rgba(255,255,255,.12)}.body-shape:after{content:"";position:absolute;bottom:-23px;left:7px;width:30px;height:37px;border-radius:0 0 12px 12px;background:var(--s2);border:4px solid rgba(5,19,32,.8);border-top:0;box-shadow:48px 0 0 -4px var(--s2),48px 0 0 0 rgba(5,19,32,.8)}.visor{position:absolute;top:49px;left:76px;width:83px;height:48px;border-radius:26px 30px 24px 25px;background:linear-gradient(135deg,#d9fbff,#7ebfd7 62%,#376b91);border:5px solid #10273d;box-shadow:inset -8px -5px 0 rgba(25,75,111,.18),0 3px 9px rgba(0,0,0,.3);z-index:2}.visor:after{content:"";position:absolute;left:12px;top:7px;width:24px;height:8px;border-radius:9px;background:rgba(255,255,255,.7);transform:rotate(-15deg)}.shine{position:absolute;left:20px;top:20px;width:34px;height:9px;background:rgba(255,255,255,.22);border-radius:50%;transform:rotate(-25deg)}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -13px}}
+.panel{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(1,7,15,.7);backdrop-filter:blur(12px);padding:20px}.panel.open{display:grid}.dialog{width:min(100%,420px);padding:28px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(20,43,67,.98),rgba(7,17,31,.98));box-shadow:0 25px 90px rgba(0,0,0,.55);animation:pop .22s ease-out}@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}.dialog h2{margin:0 0 8px;font-size:22px}.dialog p{color:var(--muted);font-size:13px;line-height:1.7;margin:0 0 20px}.field{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:rgba(2,10,20,.55);color:white;padding:0 13px;font:inherit;outline:none}.field:focus{border-color:var(--cyan)}.dialog-actions{display:flex;gap:9px;margin-top:20px}.dialog-actions button{flex:1;height:44px;border:0;border-radius:10px;font:700 13px inherit;cursor:pointer;background:#65d9e8;color:#062032}.dialog-actions .ghost{background:rgba(255,255,255,.09);color:#eaf4ff}.setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}.toggle{accent-color:#65d9e8;width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,15px);opacity:0;pointer-events:none;background:rgba(10,25,42,.94);border:1px solid var(--line);padding:12px 18px;border-radius:12px;color:#eaf7ff;font-size:12px;transition:.25s;z-index:30}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){body{overflow:auto}.layout{grid-template-columns:1fr;padding:100px 7vw 45px;min-height:100svh}.menu{margin:auto}.hero{position:absolute;inset:0;min-height:0;opacity:.55;pointer-events:none}.ship{width:100vw;right:-30%;top:38%;transform:translateY(-30%) scale(.8)}.crew.one{right:12%;top:17%;transform:scale(.65)}.crew.two{right:-3%;top:42%;transform:scale(.5)}.crew.three{right:54%;top:57%;transform:scale(.42)}.logo{font-size:clamp(62px,16vw,96px)}.menu{z-index:3}.topbar{padding:20px 7vw}.tagline{margin:18px 0 24px}.menu-btn{height:54px}.menu-foot{margin-top:18px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="scene">
+ <div class="stars"></div><div class="planet"></div><div class="floor"></div>
+ <header class="topbar"><div class="brand-mini">CHODEUNG US <span style="color:#6f8da8">/</span> BETA MENU</div><div class="status"><i class="dot"></i> SYSTEM ONLINE</div></header>
+ <section class="layout">
+  <div class="menu">
+   <div class="eyebrow">A SOCIAL DEDUCTION SPACE ADVENTURE</div>
+   <h1 class="logo">초등<span>US</span></h1>
+   <p class="tagline">우리 중 누군가는 다른 목적을 가지고 있다.</p>
+   <nav class="menu-list" aria-label="메인 메뉴">
+    <button class="menu-btn primary" data-action="online"><span class="btn-left"><span class="btn-icon">◈</span>온라인 플레이</span><span class="arrow">›</span></button>
+    <button class="menu-btn" data-action="local"><span class="btn-left"><span class="btn-icon">⌂</span>로컬 플레이</span><span class="arrow">›</span></button>
+    <button class="menu-btn" data-action="how"><span class="btn-left"><span class="btn-icon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
+    <button class="menu-btn" data-action="settings"><span class="btn-left"><span class="btn-icon">⚙</span>설정</span><span class="arrow">›</span></button>
+   </nav>
+   <div class="menu-foot"><span>CHODEUNG US <strong>PRE-ALPHA</strong></span><span>v0.1.0 MENU</span></div>
+  </div>
+  <div class="hero" aria-hidden="true">
+   <div class="ship"><div class="window"></div></div>
+   <div class="crew one" style="--s1:#ff9b80;--s2:#e75d58;--s3:#9b343d"><div class="body-shape"></div><div class="visor"></div><div class="shine"></div></div>
+   <div class="crew two" style="--s1:#a9e7ff;--s2:#399bd5;--s3:#20558c"><div class="body-shape"></div><div class="visor"></div></div>
+   <div class="crew three" style="--s1:#ffe58c;--s2:#e7b847;--s3:#98702d"><div class="body-shape"></div><div class="visor"></div></div>
+  </div>
+ </section>
+</main>
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"><div class="dialog"><h2 id="panel-title">메뉴</h2><p id="panel-desc"></p><div id="panel-content"></div><div class="dialog-actions"><button class="ghost" id="close">닫기</button><button id="confirm">확인</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const panel=document.querySelector('#panel'),title=document.querySelector('#panel-title'),desc=document.querySelector('#panel-desc'),content=document.querySelector('#panel-content'),toast=document.querySelector('#toast');
+let musicOn=true,volume=.22,audioCtx=null,musicTimer=null,step=0;
+function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),2500)}
+function openPanel(t,d,html=''){title.textContent=t;desc.textContent=d;content.innerHTML=html;panel.classList.add('open')}
+function closePanel(){panel.classList.remove('open')}
+document.querySelector('#close').onclick=closePanel;panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>{
+ const a=b.dataset.action;
+ if(a==='online')openPanel('온라인 플레이','온라인 방 기능은 다음 업데이트에서 추가될 예정이야. 지금은 메인 메뉴 시안만 제공해.','<p style="margin:0;color:#8da8c0">MULTIPLAYER · COMING SOON</p>');
+ if(a==='local')openPanel('로컬 플레이','로컬 게임 모드는 아직 준비 중이야.','<p style="margin:0;color:#8da8c0">LOCAL MODE · COMING SOON</p>');
+ if(a==='how')openPanel('플레이 방법','크루원은 임무를 수행하고, 정체를 숨긴 방해자를 찾아내는 추리 게임이야.','<p style="margin:0;color:#d4e4f4">이 메뉴는 게임 플레이 구현 전의 소개 화면이야. 실제 게임 규칙과 조작은 추후 추가돼.</p>');
+ if(a==='settings')openPanel('설정','메뉴 화면의 사운드와 표시 설정을 변경할 수 있어.','<div class="setting-row"><span>배경 음악</span><input class="toggle" id="music-toggle" type="checkbox" '+(musicOn?'checked':'')+'></div><div class="setting-row"><span>음량</span><input id="volume" type="range" min="0" max="0.5" step="0.01" value="'+volume+'" style="width:130px;accent-color:#65d9e8"></div><div class="setting-row"><span>화면 효과</span><span style="color:#8da8c0">활성화</span></div>');
+ const mt=document.querySelector('#music-toggle'),vr=document.querySelector('#volume');
+ if(mt)mt.onchange=()=>{musicOn=mt.checked;if(musicOn)startMusic();else stopMusic()};
+ if(vr)vr.oninput=()=>{volume=Number(vr.value)};
+}));
+document.querySelector('#confirm').onclick=()=>{closePanel()};
+function tone(freq,duration,gain,when,type='sine'){if(!audioCtx||!musicOn)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,when);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*volume),when+.12);g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(audioCtx.destination);o.start(when);o.stop(when+duration+.04)}
+function playPhrase(){if(!audioCtx||!musicOn)return;const now=audioCtx.currentTime;const notes=[110,164.81,220,164.81,130.81,196,261.63,196];const n=notes[step%notes.length];tone(n,2.4,.13,now,'triangle');tone(n*2,1.5,.025,now+.12,'sine');if(step%4===0)tone(55,3,.08,now,'sine');step++}
+function startMusic(){if(!musicOn)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();if(musicTimer)return;playPhrase();musicTimer=setInterval(playPhrase,2200)}catch(e){showToast('이 브라우저에서는 배경 음악을 사용할 수 없어.')}}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}if(audioCtx)audioCtx.suspend()}
+document.addEventListener('pointerdown',()=>{if(musicOn&&!musicTimer)startMusic()},{once:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+</script>
+</body>
+</html>
