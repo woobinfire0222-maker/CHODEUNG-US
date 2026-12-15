@@ -70,7 +70,7 @@ function client(port){
 test('browser and server scripts parse',()=>{
  const root=path.resolve(__dirname,'..');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
- const scripts=[...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim());
+ const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]).filter(x=>x.trim());
  assert.ok(scripts.length>0,'inline game script exists');
  for(const source of scripts)assert.doesNotThrow(()=>new Function(source));
  assert.doesNotThrow(()=>new Function(fs.readFileSync(path.join(root,'online.js'),'utf8')));
