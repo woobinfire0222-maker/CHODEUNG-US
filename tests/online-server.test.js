@@ -128,13 +128,13 @@ test('online room, roles, relay, state and host-disconnect flow', { timeout: 250
 
     first.send('join_room', { name: 'PlayerOne', code });
     const firstJoined = await first.wait('room_joined');
-    second.send('join_room', { name: 'PlayerTwo', code });
-    const secondJoined = await second.wait('room_joined');
 
     host.send('start');
     const tooFewPlayers = await host.wait('error', message => /3명/.test(message.message));
     assert.match(tooFewPlayers.message, /3명/);
 
+    second.send('join_room', { name: 'PlayerTwo', code });
+    const secondJoined = await second.wait('room_joined');
     first.send('ready', { ready: true });
     second.send('ready', { ready: true });
     await host.wait('room_state', message =>
