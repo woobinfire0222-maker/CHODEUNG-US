@@ -7,7 +7,7 @@ on:
 jobs:
   online-server:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -22,5 +22,7 @@ jobs:
           node --check server.js
           node --check online.js
           node -e "const fs=require('fs'); const s=fs.readFileSync('index.html','utf8'); const a=s.indexOf('<script>'); const b=s.lastIndexOf('</script>'); if(a<0 || b<a) throw Error('inline script missing'); new Function(s.slice(a+8,b)); console.log('index.html inline script syntax OK')"
-      - name: Run online server integration test
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Run browser and online server integration tests
         run: npm test
