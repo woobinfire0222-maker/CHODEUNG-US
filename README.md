@@ -1,16 +1,62 @@
 # CHODEUNG US
 
-CHODEUNG US is an original social-deduction game concept. This repository currently contains the **menu-screen prototype only**; multiplayer and gameplay are intentionally not implemented yet.
+CHODEUNG US는 우주선 내부를 배경으로 한 오리지널 사회 추리 게임입니다. 싱글플레이와 방장 PC 기반 온라인 멀티플레이를 지원합니다.
 
-## Preview
-Enable GitHub Pages for the `main` branch, root folder. Then open the published Pages URL.
+## 플레이
 
-## Included
-- Responsive animated space hangar menu
-- Original CSS crewmate-inspired characters and scene
-- Original synthesized ambient background music using Web Audio (starts after the first user interaction)
-- Settings panel with music toggle and volume control
-- Placeholder menu dialogs for future modes
+GitHub Pages: https://woobinfire0222-maker.github.io/CHODEUNG-US/
 
-## Notes
-This project uses original UI styling, CSS artwork, and synthesized audio. It does not include Among Us assets, source code, or soundtrack.
+### 싱글플레이
+- 플레이어 1명과 AI 참가자들이 함께 플레이합니다.
+- 크루원은 개인 임무를 수행하고, 방해자를 찾아 투표로 퇴출합니다.
+- 방해자는 크루원을 제거하고 사보타주를 일으킬 수 있습니다.
+- 회의, 채팅, 투표, 유령 상태, 환풍구, CCTV, 관리 패널, 승리 판정이 포함됩니다.
+
+### 온라인 멀티플레이
+- 한 방에 실제 참가자 3~15명이 접속합니다.
+- 온라인 방에는 AI가 생성되지 않습니다.
+- 방장이 방 설정과 게임 진행을 관리합니다.
+- 참가자 이동, 역할 배정, 임무, 제거, 신고, 회의, 채팅, 투표, 사보타주, 복구, 환풍구와 승패 판정이 방장 PC 기준으로 동기화됩니다.
+- 참가자 역할은 공개되지 않으며, 방장과 방해자 팀만 필요한 팀 정보를 받습니다.
+- 온라인 멀티플레이는 방장 PC에서 실행하는 Node.js 서버가 필요합니다.
+
+온라인 서버 설치와 같은 Wi-Fi 접속 방법은 [HOST_SERVER.md](HOST_SERVER.md)를 확인하세요.
+
+## 조작
+
+| 키 | 동작 |
+|---|---|
+| W / A / S / D 또는 방향키 | 이동 |
+| E 또는 Space | 사용 / 임무 / 장치 |
+| R | 시체 신고 |
+| Q | 방해자 행동 |
+| V | 환풍구 진입 / 이탈 |
+| M | 지도 또는 방해자 사보타주 |
+| Esc | 온라인 메뉴 또는 일시정지 |
+
+모바일에서는 화면의 이동 패드와 액션 버튼을 사용할 수 있습니다.
+
+## 개발 및 검사
+
+온라인 서버는 Node.js와 `ws` 패키지를 사용합니다.
+
+```bash
+npm install
+npm start
+```
+
+온라인 연결 테스트 및 JavaScript 구문 검사는 다음 명령으로 실행합니다.
+
+```bash
+npm test
+```
+
+GitHub Actions는 푸시 및 Pull Request마다 멀티플레이 테스트를 실행합니다.
+
+## 구현 범위와 테스트 한계
+
+온라인 서버의 방 생성/참가, 실제 참가자 명단, 준비/시작, 입력 및 명령 전달, 방장 권한, 상태 이벤트, 참가자 이탈과 방장 연결 종료를 자동 검사합니다. 브라우저 스크립트 구문도 함께 검사합니다.
+
+자동 서버 테스트 통과가 실제 여러 기기에서의 완전한 플레이 검증을 의미하지는 않습니다. 같은 Wi-Fi의 실제 기기 연결, 장시간 연결, 방화벽 환경은 방장 PC에서 별도로 확인해야 합니다.
+
+이 프로젝트는 독자적인 게임 코드와 시각 요소를 사용합니다. 기존 게임의 소스 코드나 원본 자산을 포함하지 않습니다.
