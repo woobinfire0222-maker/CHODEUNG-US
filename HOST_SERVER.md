@@ -4,15 +4,27 @@
 
 1. 최신 GitHub 저장소의 Code → Download ZIP으로 프로젝트를 내려받고 압축을 풉니다.
 2. 압축을 푼 `CHODEUNG-US-main` 폴더에서 터미널을 엽니다. `package.json`이 보이는 위치여야 합니다.
-3. 아래 명령을 실행합니다.
+3. 의존성을 설치합니다.
 
 ```bat
 npm install
+```
+
+4. 테스트까지 확인하려면 다음 명령을 실행합니다. (최초 한 번 Chromium 설치 필요)
+
+```bat
+npx playwright install chromium
+npm test
+```
+
+5. 테스트 후 서버를 실행합니다.
+
+```bat
 npm start
 ```
 
-4. 방장 PC에서 `http://localhost:3000`을 엽니다.
-5. 온라인 플레이에서 서버 주소 `ws://localhost:3000`을 입력해 방을 만듭니다.
+6. 방장 PC에서 `http://localhost:3000`을 엽니다.
+7. 온라인 플레이에서 서버 주소 `ws://localhost:3000`을 입력해 방을 만듭니다.
 
 > 이미 예전 버전을 실행 중이라면 최신 저장소의 `index.html`, `online.js`, `server.js`를 방장 PC 프로젝트 폴더에 반영한 뒤 Node 서버를 종료하고 다시 실행해야 합니다. GitHub Pages 파일만 갱신해도 방장 PC의 로컬 서버 파일은 자동으로 바뀌지 않습니다.
 
