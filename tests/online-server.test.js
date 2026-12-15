@@ -190,3 +190,48 @@ test('online room, roles, relay, state and host-disconnect flow', { timeout: 250
     child.kill();
   }
 });
+
+test('room capacity is 15 players including the host', { timeout: 20000 }, async () => {
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: path.resolve(__dirname, '..'),
+    env: { ...process.env, PORT: String(port) },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  const peers = [];
+  try {
+    await waitForHealth(port, child);
+    const connect = async () => {
+      const peer = new Peer('ws://127.0.0.1:' + port);
+      peers.push(peer);
+      await peer.opened();
+      await peer.wait('connected');
+      return peer;
+    };
+    const host = await connect();
+    host.send('create_room', { name: 'Host' });
+    const created = await host.wait('room_joined');
+    const code = created.room.code;
+    assert.equal(created.room.players.length, 1);
+    assert.equal(created.room.maxPlayers, 15);
+
+    for (let i = 0; i < 14; i++) {
+      const guest = await connect();
+      guest.send('join_room', { name: 'Guest' + (i + 1), code });
+      const joined = await guest.wait('room_joined');
+      assert.equal(joined.room.players.length, i + 2);
+    }
+
+    const extra = await connect();
+    extra.send('join_room', { name: 'Guest16', code });
+    const rejected = await extra.wait('error', message => /가득 찼습니다/.test(message.message));
+    assert.match(rejected.message, /가득 찼습니다/);
+    assert.equal(host.messages.filter(message =>
+      message.type === 'room_state' && message.room.players.length === 15
+    ).length > 0, true);
+  } finally {
+    await Promise.all(peers.map(peer => peer.close().catch(() => {})));
+    child.kill();
+  }
+});
+
