@@ -75,6 +75,9 @@ test('browser and server scripts parse',()=>{
  for(const source of scripts)assert.doesNotThrow(()=>new Function(source));
  assert.doesNotThrow(()=>new Function(fs.readFileSync(path.join(root,'online.js'),'utf8')));
  assert.doesNotThrow(()=>new Function(fs.readFileSync(path.join(root,'server.js'),'utf8')));
+ assert.match(html,/function closeOnlineOverlayOnDeath\(\)/,'online death closes open interaction overlays');
+ assert.match(html,/body=>body\.netId!==actor\.netId/,'disconnect cleanup uses stable network identity');
+ assert.match(html,/target\.vented=false;target\.ventId=null/,'a killed player is removed from vents');
 });
 
 test('online rooms contain humans only and enforce host authority',async t=>{
