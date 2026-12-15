@@ -1,0 +1,189 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const path = require('node:path');
+const WebSocket = require('ws');
+
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(error => error ? reject(error) : resolve(port));
+    });
+  });
+}
+
+class Peer {
+  constructor(url) {
+    this.messages = [];
+    this.waiters = [];
+    this.ws = new WebSocket(url);
+    this.ws.on('message', raw => {
+      let message;
+      try { message = JSON.parse(raw.toString()); } catch { return; }
+      this.messages.push(message);
+      this.waiters = this.waiters.filter(waiter => {
+        if (waiter.predicate(message)) {
+          clearTimeout(waiter.timer);
+          waiter.resolve(message);
+          return false;
+        }
+        return true;
+      });
+    });
+    this.ws.on('error', error => {
+      this.waiters.forEach(waiter => {
+        clearTimeout(waiter.timer);
+        waiter.reject(error);
+      });
+      this.waiters = [];
+    });
+  }
+
+  async opened() {
+    if (this.ws.readyState === WebSocket.OPEN) return;
+    await new Promise((resolve, reject) => {
+      this.ws.once('open', resolve);
+      this.ws.once('error', reject);
+    });
+  }
+
+  wait(type, predicate = () => true, timeoutMs = 5000) {
+    const found = this.messages.find(message => message.type === type && predicate(message));
+    if (found) return Promise.resolve(found);
+    return new Promise((resolve, reject) => {
+      const waiter = {
+        predicate: message => message.type === type && predicate(message),
+        resolve,
+        reject,
+        timer: setTimeout(() => {
+          this.waiters = this.waiters.filter(item => item !== waiter);
+          reject(new Error('Timed out waiting for WebSocket message: ' + type));
+        }, timeoutMs)
+      };
+      this.waiters.push(waiter);
+    });
+  }
+
+  send(type, data = {}) {
+    assert.equal(this.ws.readyState, WebSocket.OPEN, 'WebSocket must be open');
+    this.ws.send(JSON.stringify({ type, ...data }));
+  }
+
+  async close() {
+    if (this.ws.readyState === WebSocket.CLOSED) return;
+    await new Promise(resolve => {
+      this.ws.once('close', resolve);
+      try { this.ws.close(); } catch { resolve(); }
+    });
+  }
+}
+
+async function waitForHealth(port, child) {
+  const url = 'http://127.0.0.1:' + port + '/health';
+  for (let attempt = 0; attempt < 60; attempt++) {
+    if (child.exitCode !== null) throw new Error('Online server exited: ' + child.exitCode);
+    try {
+      const response = await fetch(url);
+      if (response.ok) return response.json();
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('Online server did not become healthy');
+}
+
+test('online room, roles, relay, state and host-disconnect flow', { timeout: 25000 }, async () => {
+  const port = await freePort();
+  const root = path.resolve(__dirname, '..');
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: root,
+    env: { ...process.env, PORT: String(port) },
+    stdio: ['ignore', 'ignore', 'pipe']
+  });
+  const peers = [];
+  try {
+    const health = await waitForHealth(port, child);
+    assert.equal(health.ok, true);
+
+    const connect = async () => {
+      const peer = new Peer('ws://127.0.0.1:' + port);
+      peers.push(peer);
+      await peer.opened();
+      await peer.wait('connected');
+      return peer;
+    };
+
+    const host = await connect();
+    const first = await connect();
+    const second = await connect();
+
+    host.send('create_room', { name: 'Host' });
+    const created = await host.wait('room_joined');
+    const code = created.room.code;
+
+    first.send('join_room', { name: 'PlayerOne', code });
+    const firstJoined = await first.wait('room_joined');
+    second.send('join_room', { name: 'PlayerTwo', code });
+    const secondJoined = await second.wait('room_joined');
+
+    host.send('start');
+    const tooFewPlayers = await host.wait('error', message => /3명/.test(message.message));
+    assert.match(tooFewPlayers.message, /3명/);
+
+    first.send('ready', { ready: true });
+    second.send('ready', { ready: true });
+    await host.wait('room_state', message =>
+      message.room.players.length === 3 && message.room.players.every(player => player.ready)
+    );
+
+    host.send('start');
+    const starts = await Promise.all([
+      host.wait('game_start'),
+      first.wait('game_start'),
+      second.wait('game_start')
+    ]);
+    assert.equal(starts[0].players.length, 3);
+    assert.equal(starts[0].settings.impostors, 1);
+    assert.equal(starts.filter(message => message.yourRole === 'impostor').length, 1);
+    for (const message of starts) {
+      assert.equal(message.players.length, 3);
+      if (message.yourRole === 'crew') assert.equal(message.impostorIds, undefined);
+      else assert.equal(message.impostorIds.length, 1);
+    }
+
+    first.send('game_input', { keys: ['w', 'arrowleft', 'not-a-key'] });
+    const input = await host.wait('game_input', message => message.input.playerId === firstJoined.you);
+    assert.deepEqual(input.input.keys, ['w', 'arrowleft']);
+
+    second.send('game_command', { command: 'meeting_chat', data: { text: '테스트 메시지' } });
+    const command = await host.wait('game_command', message => message.command.playerId === secondJoined.you);
+    assert.equal(command.command.command, 'meeting_chat');
+    assert.equal(command.command.data.text, '테스트 메시지');
+
+    second.send('game_command', { command: 'inject_role', data: { role: 'impostor' } });
+    const rejected = await second.wait('error', message => /허용되지 않은/.test(message.message));
+    assert.match(rejected.message, /허용되지 않은/);
+
+    host.send('game_state', { state: { mode: 'playing', actors: [], tasks: [] } });
+    const state = await first.wait('game_state', message => message.state.mode === 'playing');
+    assert.equal(state.state.mode, 'playing');
+
+    await host.close();
+    await Promise.all([
+      first.wait('game_aborted'),
+      second.wait('game_aborted')
+    ]);
+    const transferred = await first.wait('room_state', message =>
+      message.room.hostId === firstJoined.you && message.room.started === false
+    );
+    assert.equal(transferred.room.players.length, 2);
+  } finally {
+    await Promise.all(peers.map(peer => peer.close().catch(() => {})));
+    child.kill();
+  }
+});
