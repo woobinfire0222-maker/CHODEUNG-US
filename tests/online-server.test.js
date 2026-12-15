@@ -152,7 +152,7 @@ test('online room, roles, relay, state and host-disconnect flow', { timeout: 250
     assert.equal(starts.filter(message => message.yourRole === 'impostor').length, 1);
     for (const message of starts) {
       assert.equal(message.players.length, 3);
-      if (message.yourRole === 'crew') assert.equal(message.impostorIds, undefined);
+      if (message.yourRole === 'crew' && message.you !== created.you) assert.equal(message.impostorIds, undefined);
       else assert.equal(message.impostorIds.length, 1);
     }
 
