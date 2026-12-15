@@ -22,6 +22,6 @@ jobs:
         run: |
           node --check server.js
           node --check online.js
-          node -e "const fs=require('fs'); const s=fs.readFileSync('index.html','utf8'); const m=s.match(/<script>([\\s\\S]*?)<\\/script>/); if(!m) throw Error('inline script missing'); new Function(m[1]); console.log('index.html inline script syntax OK')"
+          node -e "const fs=require('fs'); const s=fs.readFileSync('index.html','utf8'); const a=s.indexOf('<script>'); const b=s.lastIndexOf('</script>'); if(a<0 || b<a) throw Error('inline script missing'); new Function(s.slice(a+8,b)); console.log('index.html inline script syntax OK')"
       - name: Run online server integration test
         run: npm test
