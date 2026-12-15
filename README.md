@@ -20,7 +20,7 @@ GitHub Pages: https://woobinfire0222-maker.github.io/CHODEUNG-US/
 - 참가자 역할은 공개되지 않으며, 방장과 방해자 팀만 필요한 팀 정보를 받습니다.
 - 온라인 멀티플레이는 방장 PC에서 실행하는 Node.js 서버가 필요합니다.
 
-온라인 서버 설치와 같은 Wi-Fi 접속 방법은 [HOST_SERVER.md](HOST_SERVER.md)를 확인하세요.
+온라인 서버 설치와 같은 Wi-Fi 접속 방법은 [HOST_SERVER.md](HOST_SERVER.md)를 확인하세요. Windows 방장 PC는 프로젝트 폴더의 `CHODEUNG-US-서버실행.bat`을 더블 클릭해 서버를 실행할 수 있습니다. 메인 화면의 **온라인 서버 설치·설명서** 메뉴에서도 Node.js와 프로젝트 ZIP 다운로드 링크를 제공합니다.
 
 ## 조작
 
