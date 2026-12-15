@@ -133,8 +133,8 @@ test('online rooms contain humans only and enforce host authority',async t=>{
  assert.equal(event.event.data.ok,true);
 
  p3.close();
- const reduced=await host.waitFor('room_state',m=>m.room.players.length===2);
- assert.equal(reduced.room.started,true,'a regular participant leaving does not transfer host');
+ const reduced=await host.waitFor('room_state',m=>m.room.players.length===2&&m.room.started===true);
+ assert.equal(reduced.room.hostId,hs.you,'a regular participant leaving does not transfer host');
 
  host.close();
  const aborted=await p2.waitFor('game_aborted');
