@@ -940,6 +940,12 @@ function abortOnlineGame(reason){if(!game||!game.online)return;cancelAnimationFr
  window.addEventListener('chodeung:game-state',e=>{if(game&&game.online&&!game.onlineHost)applyOnlineSnapshot(e.detail?.state)});
  window.addEventListener('chodeung:game-input',e=>{if(!game||!game.onlineHost||!e.detail)return;const a=game.actors.find(x=>x.netId===e.detail.playerId);if(a){a.netKeys=Object.fromEntries((e.detail.keys||[]).map(k=>[k,true]));a.netKeysAt=Date.now()}});
 window.addEventListener('chodeung:room-state',e=>{if(!game||!game.online||!e.detail)return;const connected=new Set(e.detail.players.map(p=>p.id));for(const actor of game.actors){if(actor.id!==0&&!connected.has(actor.netId)){actor.alive=false;actor.ghost=true;actor.body=false;actor.vented=false;actor.ventId=null;actor.netKeys={};for(const task of game.tasks)if(task.owner===actor.id&&task.required!==false){task.required=false;task.done=true}if(game.meetingData){delete game.meetingData.votes?.[actor.netId];delete game.meetingData.voteChangeCount?.[actor.netId];game.meetingData.deadBodies=(game.meetingData.deadBodies||[]).filter(body=>body.netId!==actor.netId);if(game.meetingData.phase==='voting'){const living=game.actors.filter(a=>a.alive&&!a.ghost);game.meetingData.allVotedAt=living.every(a=>Object.prototype.hasOwnProperty.call(game.meetingData.votes||{},a.netId))?Date.now():0}}}}if(game.onlineHost){checkWin();if(game&&game.onlineHost)window.CHODEUNG_ONLINE?.sendState(onlineSnapshot());if(game&&game.mode==='meeting')renderOnlineMeeting()}updateHUD();});
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+ Object.defineProperty(window,'__CHODEUNG_TEST__',{configurable:false,get(){
+  if(!game||!game.online)return null;
+  return{mode:game.mode,players:game.actors.map(a=>({id:a.netId,x:a.x,y:a.y,alive:a.alive,ghost:a.ghost,vented:a.vented})),tasks:game.tasks.map(task=>({id:task.id,done:task.done,required:task.required!==false})),sabotage:game.sabotage?{type:game.sabotage.type,time:game.sabotage.time,fixed:[...game.sabotage.fixed]}:null,meeting:game.meetingData?{phase:game.meetingData.phase,votes:{...game.meetingData.votes},chat:game.meetingData.chat.length}:null,win:game.win};
+ }});
+}
 function init(){loadForm();hideAll();$('#game').classList.remove('active');$('#game').style.setProperty('display','none','important');$('#title').style.setProperty('display','grid','important');document.addEventListener('pointerdown',()=>{if(cfg.musicOn)musicOn()},{once:true})}
 init();
 })(); 
