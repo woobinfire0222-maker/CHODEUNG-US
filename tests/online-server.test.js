@@ -109,6 +109,9 @@ test('online room, roles, relay, state and host-disconnect flow', { timeout: 250
   try {
     const health = await waitForHealth(port, child);
     assert.equal(health.ok, true);
+    const page = await fetch('http://127.0.0.1:' + port + '/');
+    assert.equal(page.status, 200, 'root URL must serve the game page');
+    assert.match(await page.text(), /id=\"onlineMenuButton\"/, 'online menu button must be present');
 
     const connect = async () => {
       const peer = new Peer('ws://127.0.0.1:' + port);
