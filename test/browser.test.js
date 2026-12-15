@@ -81,11 +81,19 @@ test('three real browsers can enter a room and start the same online match',{tim
   await page.waitForFunction(()=>!document.querySelector('#roleModal')?.classList.contains('show'),{timeout:10000});
   await page.waitForFunction(()=>document.querySelector('#timer')?.textContent!=='00:00',{timeout:7000});
  }
+ const hostId=await host.evaluate(()=>window.CHODEUNG_ONLINE.you);
+ const guestAId=await guestA.evaluate(()=>window.CHODEUNG_ONLINE.you);
+ const before=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),guestAId);
+ const hostBefore=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),hostId);
  await host.keyboard.down('d');
  await guestA.keyboard.down('a');
  await delay(650);
  await host.keyboard.up('d');
  await guestA.keyboard.up('a');
  await delay(400);
+ const after=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),guestAId);
+ const hostAfter=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),hostId);
+ assert.ok(after.x<before.x-15,'guest movement must reach the host simulation');
+ assert.ok(hostAfter.x>hostBefore.x+15,'host movement must update locally');
  assert.deepEqual(pageErrors,[],'browser pages have no uncaught JavaScript errors');
 });
