@@ -1,0 +1,27 @@
+name: Online server checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  online-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check online.js
+          node -e "const fs=require('fs'); const s=fs.readFileSync('index.html','utf8'); const m=s.match(/<script>([\\s\\S]*?)<\\/script>/); if(!m) throw Error('inline script missing'); new Function(m[1]); console.log('index.html inline script syntax OK')"
+      - name: Run online server integration test
+        run: npm test
