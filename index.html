@@ -126,7 +126,27 @@
 .ventExitInline{position:absolute;min-width:102px;height:34px;padding:0 12px;transform:translate(-50%,-50%);border:2px solid #f2d1c8;border-radius:5px;background:#7a3438;color:#fff;font-size:10px;font-weight:1000;pointer-events:auto;box-shadow:0 3px 0 #31151a}
 .ventArrowHint{position:absolute;padding:6px 10px;transform:translate(-50%,-50%);border:1px solid #c2e5f18a;border-radius:5px;background:#071725db;color:#e9f8ff;font-size:9px;font-weight:900;white-space:nowrap;pointer-events:none}
 @media(max-width:520px){.ventArrowButton{width:58px;height:54px}.ventArrowHint{font-size:8px}}
-</style></head>
+</style><style id="server-guide-style">
+#serverGuideModal{z-index:60}
+#serverGuideModal .serverGuideDialog{width:min(760px,96vw);max-height:88vh;padding:25px}
+.guideDownloads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 20px}
+.guideDownload{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px;padding:13px 15px;border:1px solid #8cc9e45a;border-radius:13px;background:#0b2033;color:#edf8ff;text-decoration:none;transition:.16s}
+.guideDownload:hover{border-color:#7ce5f1;background:#14364b;transform:translateY(-2px)}
+.guideDownload.primary{background:linear-gradient(110deg,#65d9e8,#4b9fe9);color:#061725;border:0}
+.guideDownload b,.guideDownload small{display:block}
+.guideDownload b{font-size:12px}.guideDownload small{font-size:10px;opacity:.76;margin-top:5px}
+.guideDownload strong{font-size:10px;white-space:nowrap}
+.guideSection{padding:14px 15px;margin:10px 0;border:1px solid #ffffff16;border-radius:13px;background:#071827}
+.guideSection h3{font-size:13px;margin:0 0 8px;color:#8de7f2}
+.guideSection ol,.guideSection ul{margin:0;padding-left:20px;color:#c4d7e5;font-size:11px;line-height:1.85}
+.guideSection li{padding-left:3px;margin:2px 0}
+.guideNote{font-size:10px;line-height:1.7;color:#9db7c9;background:#0a2031;border-left:3px solid #68cfe0;padding:10px 12px;border-radius:7px;margin-top:10px}
+.guideFooter{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
+.guideFooter a{color:#8de7f2;font-size:11px;text-decoration:none}
+.guideFooter button{border:0;border-radius:10px;padding:10px 22px;background:#193b56;color:#fff;font-weight:800}
+@media(max-width:600px){#serverGuideModal .serverGuideDialog{padding:16px}.guideDownloads{grid-template-columns:1fr}.guideDownload{min-height:60px}.guideSection{padding:12px}}
+</style>
+</head>
 <body>
 <section id="title">
 <div class="stars"></div><div class="planet"></div>
@@ -138,6 +158,7 @@
 <button type="button" class="menuBtn" id="settingsBtn"><span class="btnLeft"><span class="btnIcon">⚙</span>게임 설정</span><span class="arrow">›</span></button>
 <button type="button" class="menuBtn" id="onlineMenuButton"><span class="btnLeft"><span class="btnIcon">◎</span>온라인 플레이</span><span class="arrow">›</span></button>
 <button type="button" class="menuBtn" id="howBtn"><span class="btnLeft"><span class="btnIcon">▤</span>플레이 방법</span><span class="arrow">›</span></button>
+<button type="button" class="menuBtn" id="serverGuideBtn"><span class="btnLeft"><span class="btnIcon">⇩</span>온라인 서버 설치·설명서</span><span class="arrow">›</span></button>
 </nav><div class="titleFoot"><span>CHODEUNG US <strong>LOCAL</strong></span><span>v0.4.0</span></div></div>
 <div class="titleArt" aria-hidden="true"><div class="ship"><div class="shipWindow"></div></div>
 <div class="crewArt a" style="--s1:#ff9b80;--s2:#e75d58;--s3:#9b343d"><div class="suitBack"></div><div class="suitBody"></div><div class="visor"></div></div>
@@ -207,6 +228,23 @@
 <div class="modal resultModal" id="resultModal"><div class="resultShell"><div class="resultBackdrop"></div><div class="resultEyebrow" id="resultEyebrow">MISSION COMPLETE</div><div class="resultHero"><div class="resultSuit" id="resultSuit">✓</div><div><h2 id="resultTitle">임무 성공</h2><p id="resultDesc">임무를 완료했습니다.</p></div></div><div class="resultDivider"></div><div class="resultStats" id="resultStats"></div><div class="resultFooter"><button class="ghost" id="resultMenu">메인 메뉴</button><button id="resultAgain">다시 플레이</button></div></div></div>
 </div>
 </section>
+
+<div class="modal" id="serverGuideModal"><div class="dialog wide serverGuideDialog">
+<div class="eyebrow">MULTIPLAYER SETUP</div>
+<h2>온라인 서버 설치·사용 설명서</h2>
+<p class="sub">방장 PC에서 서버를 한 번 실행하면, 같은 Wi-Fi에 연결된 친구들이 브라우저로 접속할 수 있어요. 참가자는 프로그램을 설치할 필요가 없습니다.</p>
+<div class="guideDownloads">
+<a class="guideDownload primary" href="https://nodejs.org/dist/v26.14.0/node-v26.14.0-x64.msi"><span><b>Node.js LTS 설치 파일</b><small>방장 PC에만 필요 · Windows 64-bit</small></span><strong>다운로드 ↗</strong></a>
+<a class="guideDownload" href="https://github.com/woobinfire0222-maker/CHODEUNG-US/archive/refs/heads/main.zip"><span><b>CHODEUNG US 서버 파일</b><small>전체 프로젝트 ZIP · 서버 실행 BAT 포함</small></span><strong>ZIP 다운로드 ↗</strong></a>
+</div>
+<div class="guideSection"><h3>1. 방장 PC 준비</h3><ol><li>Node.js 설치 파일을 실행하고 기본 설정으로 설치합니다. 이미 설치되어 있다면 건너뛰세요.</li><li>CHODEUNG US ZIP을 다운로드한 뒤 압축을 풉니다.</li><li>압축을 푼 폴더 안에서 <b>CHODEUNG-US-서버실행.bat</b>을 더블 클릭합니다.</li><li>첫 실행 시 서버 구성 요소가 자동 설치됩니다. 설치가 끝나고 서버가 실행되면 검은 창을 닫지 마세요.</li></ol></div>
+<div class="guideSection"><h3>2. 방 만들기</h3><ol><li>방장 PC에서 <b>http://localhost:3000</b>을 엽니다.</li><li>온라인 플레이 → 이름 입력 → 서버 주소 <b>ws://localhost:3000</b> → 방 만들기를 누릅니다.</li><li>표시되는 6자리 방 코드를 친구들에게 알려줍니다.</li></ol></div>
+<div class="guideSection"><h3>3. 친구가 같은 Wi-Fi로 참가하기</h3><ol><li>방장과 참가자 모두 같은 Wi-Fi에 연결합니다.</li><li>방장 PC의 Windows 설정 → 네트워크 및 인터넷 → Wi-Fi → 연결된 네트워크 속성에서 <b>IPv4 주소</b>를 확인합니다.</li><li>친구들은 브라우저에서 <b>http://방장IPv4주소:3000</b>으로 접속합니다.</li><li>온라인 플레이에서 서버 주소에 <b>ws://방장IPv4주소:3000</b>을 입력하고, 이름과 방 코드를 넣은 뒤 참가하기를 누릅니다.</li><li>참가자들이 준비 완료를 누르면 방장이 게임을 시작할 수 있습니다.</li></ol><p class="guideNote">예: 방장 IPv4가 192.168.0.15라면 웹 주소는 http://192.168.0.15:3000, 서버 주소는 ws://192.168.0.15:3000 입니다. 위 주소는 예시이므로 실제 IPv4 주소를 사용하세요.</p></div>
+<div class="guideSection"><h3>인원 및 규칙</h3><ul><li>최소 3명, 방장 포함 최대 15명</li><li>온라인 방에는 AI가 들어오지 않으며 실제 참가자만 플레이</li><li>방장만 게임 규칙과 설정을 변경할 수 있음</li></ul></div>
+<div class="guideSection"><h3>접속이 안 될 때</h3><ul><li>방장 PC에서 서버 실행 BAT 창이 열려 있는지 확인하세요.</li><li>친구들은 localhost가 아니라 방장 PC의 IPv4 주소를 사용해야 합니다.</li><li>Windows 방화벽에서 허용 여부를 묻는 경우 방장 PC의 <b>개인 네트워크</b>에서 Node.js 통신을 허용하세요.</li><li>학교/공용 Wi-Fi는 기기 간 연결을 차단할 수 있습니다.</li></ul></div>
+<div class="guideNote">다른 Wi-Fi에서 접속하려면 별도의 보안 연결 구성이 필요합니다. GitHub Pages만으로는 온라인 방 서버를 실행할 수 없습니다.</div>
+<div class="guideFooter"><a href="https://github.com/woobinfire0222-maker/CHODEUNG-US/blob/main/HOST_SERVER.md" target="_blank" rel="noopener">전체 설명서 보기 ↗</a><button type="button" data-close="serverGuideModal">닫기</button></div>
+</div></div>
 
 <div class="modal" id="configModal"><div class="dialog"><h2>로컬 게임 설정</h2><p class="sub">이번 판의 규칙을 직접 정해. 우주선 맵 한 개에서 진행돼.</p>
 <div class="fieldGrid">
@@ -514,7 +552,7 @@ function drawSuit(g,x,y,color,angle,walk,scale,staticMode){
 $('#begin').onclick=()=>{if(game&&game.online&&!game.onlineHost){$('#begin').disabled=true;$('#begin').textContent='방장 시작 대기 중';toast('방장이 게임을 시작하면 자동으로 입장합니다.');return}hide('roleModal');game.mode='playing';resumeLoop();if(game.online&&game.onlineHost)window.CHODEUNG_ONLINE?.sendEvent('game_live',{});if(cfg.musicOn)musicOn();toast(game.online?'온라인 게임을 시작합니다. 다른 참가자와 함께 임무를 수행하세요.':game.role==='impostor'?'방해자야. 들키지 마.':'임무를 시작해.')}
 function loadForm(){for(const[k,id]of Object.entries({ai:'aiCount',imps:'impCount',role:'playerRole',difficulty:'difficulty',tasks:'taskCountSetting',vision:'vision',killCd:'killCooldown',speed:'speed',meetings:'meetings',sfx:'sfxVolume',music:'musicVolume'}))$('#'+id).value=cfg[k];$('#sabotageEnabled').checked=cfg.sabotage;$('#musicEnabled').checked=cfg.musicOn}
 function saveForm(){cfg.ai=clamp(+$('#aiCount').value,4,14);cfg.imps=+$('#impCount').value;cfg.role=$('#playerRole').value;cfg.difficulty=$('#difficulty').value;cfg.tasks=+$('#taskCountSetting').value;cfg.vision=clamp(+$('#vision').value,220,480);cfg.killCd=+$('#killCooldown').value;cfg.speed=+$('#speed').value;cfg.meetings=+$('#meetings').value;cfg.sfx=+$('#sfxVolume').value;cfg.music=+$('#musicVolume').value;cfg.sabotage=$('#sabotageEnabled').checked;cfg.musicOn=$('#musicEnabled').checked;cfg.imps=clamp(cfg.imps,1,Math.min(4,Math.floor((cfg.ai+1)/3)));saveCfg();hide('configModal');if(cfg.musicOn)musicOn();else musicOff();sound(700,.1,'sine',.07)}
-window.__chodeungMenuAction=(action)=>{try{if(action==='play'){loadForm();$('#saveConfig').dataset.launch='1';show('configModal');sound(470,.07)}else if(action==='settings'){loadForm();$('#saveConfig').dataset.launch='0';show('configModal')}else if(action==='how'){show('howModal')}}catch(err){console.error(err);toast('메뉴 오류: '+(err.message||err))}};['playBtn','settingsBtn','howBtn'].forEach((id)=>{const el=$('#'+id);if(el)el.addEventListener('click',()=>window.__chodeungMenuAction(id==='playBtn'?'play':id==='settingsBtn'?'settings':'how'))});$('#saveConfig').onclick=()=>{try{const launch=$('#saveConfig').dataset.launch==='1';saveForm();if(launch)startGame();else toast('설정을 저장했어.')}catch(err){console.error(err);toast('시작 오류: '+(err.message||err))}};
+window.__chodeungMenuAction=(action)=>{try{if(action==='play'){loadForm();$('#saveConfig').dataset.launch='1';show('configModal');sound(470,.07)}else if(action==='settings'){loadForm();$('#saveConfig').dataset.launch='0';show('configModal')}else if(action==='how'){show('howModal')}}catch(err){console.error(err);toast('메뉴 오류: '+(err.message||err))}};['playBtn','settingsBtn','howBtn'].forEach((id)=>{const el=$('#'+id);if(el)el.addEventListener('click',()=>window.__chodeungMenuAction(id==='playBtn'?'play':id==='settingsBtn'?'settings':'how'))});$('#serverGuideBtn').onclick=()=>show('serverGuideModal');$('#saveConfig').onclick=()=>{try{const launch=$('#saveConfig').dataset.launch==='1';saveForm();if(launch)startGame();else toast('설정을 저장했어.')}catch(err){console.error(err);toast('시작 오류: '+(err.message||err))}};
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.close==='ventModal'){exitVent();return}hide(b.dataset.close);if(b.dataset.close==='configModal')$('#saveConfig').dataset.launch='0'}));
 function hideAll(){document.querySelectorAll('.modal').forEach(m=>{if(m.contains(document.activeElement))document.activeElement.blur();m.inert=true;m.classList.remove('show');m.style.setProperty('display','none','important');m.setAttribute('aria-hidden','true')})}
 function updateTaskPointer(){if(!game||game.role!=='crew'||(!game.player.alive&&!game.player.ghost)){$('#taskPointer').style.display='none';return}const next=nearestPlayerTask();if(!next){$('#taskPointer').style.display='none';return}const z=scaleView(),dx=next.t.station.x-cam.x,dy=next.t.station.y-cam.y,sx=640+dx*z,sy=360+dy*z,x=clamp(sx,54,1226),y=clamp(sy,50,670);const pointer=$('#taskPointer');pointer.style.display='flex';pointer.style.left=x+'px';pointer.style.top=y+'px';$('#taskPointerArrow').style.transform='rotate('+(Math.atan2(dy,dx)*180/Math.PI+90)+'deg)';$('#taskPointerName').textContent=next.t.station.name;$('#taskPointerDistance').textContent=Math.round(next.d)+'m'}
