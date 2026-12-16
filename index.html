@@ -274,7 +274,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),canvas=$('#world');let ctx=canvas.getContext('2d');
-const colorFrame=document.createElement('canvas'),monoFrame=document.createElement('canvas');colorFrame.width=monoFrame.width=1280;colorFrame.height=monoFrame.height=720;const colorFrameCtx=colorFrame.getContext('2d'),monoFrameCtx=monoFrame.getContext('2d');
+const colorFrame=document.createElement('canvas');colorFrame.width=1280;colorFrame.height=720;const colorFrameCtx=colorFrame.getContext('2d');
 const MW=3600,MH=2400,CELL=40,COLS=90,ROWS=60;
 const staticMap=document.createElement('canvas');staticMap.width=MW;staticMap.height=MH;let staticMapReady=false;
 const DEFAULT={ai:7,imps:2,role:'random',difficulty:'normal',tasks:5,vision:360,killCd:25,speed:220,meetings:2,sfx:.7,music:.09,sabotage:true,musicOn:true};
@@ -782,8 +782,7 @@ function render(){
  if(!game.player.ghost){
   if(game.time-fanTimer>.25||!fanCache){fanCache=rayFan();fanTimer=game.time}
   colorFrameCtx.clearRect(0,0,1280,720);colorFrameCtx.drawImage(canvas,0,0);
-  monoFrameCtx.clearRect(0,0,1280,720);monoFrameCtx.filter='grayscale(1) saturate(0) contrast(1.02) brightness(.88)';monoFrameCtx.drawImage(colorFrame,0,0);monoFrameCtx.filter='none';
-  ctx.drawImage(monoFrame,0,0);
+  ctx.save();ctx.filter='grayscale(1) saturate(0) contrast(1.02) brightness(.88)';ctx.drawImage(colorFrame,0,0);ctx.restore();
   ctx.save();ctx.beginPath();fanCache.points.forEach((q,i)=>{const x=640+(q.x-cam.x)*z,y=360+(q.y-cam.y)*z;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.closePath();ctx.clip();ctx.drawImage(colorFrame,0,0);ctx.restore();
  }
  drawFog(z);drawMinimapIfVisible();
