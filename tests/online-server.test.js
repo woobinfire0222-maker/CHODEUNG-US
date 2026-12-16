@@ -158,9 +158,19 @@ test('online room, roles, relay, state and host-disconnect flow', { timeout: 250
       else assert.equal(message.impostorIds.length, 1);
     }
 
+    const initialPositions = await host.wait('game_positions', message =>
+      message.players.some(player => player.id === firstJoined.you)
+    );
+    const initialPosition = initialPositions.players.find(player => player.id === firstJoined.you);
     first.send('game_input', { keys: ['w', 'arrowleft', 'not-a-key'] });
-    const input = await host.wait('game_input', message => message.input.playerId === firstJoined.you);
-    assert.deepEqual(input.input.keys, ['w', 'arrowleft']);
+    const movedPositions = await host.wait('game_positions', message => {
+      const player = message.players.find(item => item.id === firstJoined.you);
+      return player && player.x < initialPosition.x - 2 && player.y < initialPosition.y - 2;
+    });
+    const movedPlayer = movedPositions.players.find(player => player.id === firstJoined.you);
+    assert.ok(movedPlayer.x < initialPosition.x - 2 && movedPlayer.y < initialPosition.y - 2,
+      'the realtime server calculates player coordinates and broadcasts them to every client');
+    first.send('game_input', { keys: [] });
 
     second.send('game_command', { command: 'meeting_chat', data: { text: '테스트 메시지' } });
     const command = await host.wait('game_command', message => message.command.playerId === secondJoined.you);
