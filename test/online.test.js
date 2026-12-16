@@ -117,9 +117,13 @@ test('online rooms contain humans only and enforce host authority',async t=>{
   if(s.you!==hs.you&&s.yourRole==='crew')assert.equal(s.impostorIds,undefined,'crew client does not receive hidden roles');
  }
 
+ const initialPositions=await host.waitFor('game_positions',m=>(m.players||[]).some(p=>p.id===c2.id));
+ const initial=initialPositions.players.find(p=>p.id===c2.id);
  p2.send('game_input',{keys:['w','arrowleft','not-a-key']});
- const forwardedInput=await host.waitFor('game_input',m=>m.input&&m.input.playerId===c2.id);
- assert.deepEqual(forwardedInput.input.keys,['w','arrowleft']);
+ const moved=await host.waitFor('game_positions',m=>{const p=(m.players||[]).find(v=>v.id===c2.id);return p&&p.x<initial.x-2&&p.y<initial.y-2});
+ const movedPlayer=moved.players.find(p=>p.id===c2.id);
+ assert.ok(movedPlayer.x<initial.x-2&&movedPlayer.y<initial.y-2,'server computes movement and broadcasts authoritative coordinates');
+ p2.send('game_input',{keys:[]});
 
  p2.send('game_command',{command:'meeting_chat',data:{text:'동기화 확인'}});
  const forwardedCommand=await host.waitFor('game_command',m=>m.command&&m.command.playerId===c2.id);
