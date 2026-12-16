@@ -64,6 +64,15 @@
 .ventTravelModal .dialogActions .danger{background:linear-gradient(135deg,#923b46,#592431);color:#fff;border:1px solid #dd7c82}
 .cctvView canvas{background:#071522;border:1px solid #7ab5cf66;border-radius:8px}
 
+#rotateNotice{display:none;position:fixed;inset:0;z-index:99999;background:#030913;color:#eef7ff;place-items:center;text-align:center;padding:28px}
+.rotateNoticeInner{display:grid;justify-items:center;gap:16px;max-width:320px}
+.rotatePhone{width:58px;height:92px;border:4px solid #8de7f2;border-radius:12px;position:relative;animation:rotatePhone 1.8s ease-in-out infinite}
+.rotatePhone:before{content:"";position:absolute;top:5px;left:50%;transform:translateX(-50%);width:15px;height:3px;border-radius:3px;background:#8de7f2}
+.rotatePhone:after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#8de7f2}
+@keyframes rotatePhone{0%,20%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+.rotateNoticeInner strong{font-size:23px;letter-spacing:-.04em}
+.rotateNoticeInner p{margin:0;color:#9eb4c8;font-size:13px;line-height:1.7}
+@media(max-width:850px) and (orientation:portrait){#rotateNotice{display:grid}}
 @media(max-width:850px){.taskHud{width:245px}.taskItems{max-height:116px}.sabMapLayout{grid-template-columns:1fr}.sabMapAside{display:none}.adminRoomGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.taskHud{width:205px;padding:9px 10px}.taskItems .taskLine{font-size:10px}.taskToggle{padding:5px 7px}.sabotageChoice{min-height:96px;padding-left:45px}.sabIcon{left:9px;width:27px;height:27px}.adminRoomGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -148,6 +157,7 @@
 </style>
 </head>
 <body>
+<div id="rotateNotice" role="status" aria-live="polite"><div class="rotateNoticeInner"><div class="rotatePhone" aria-hidden="true"></div><strong>화면을 가로로 돌려주세요</strong><p>CHODEUNG US는 가로 화면에 최적화되어 있어요.<br>휴대전화를 가로로 돌리면 게임을 시작할 수 있습니다.</p></div></div>
 <section id="title">
 <div class="stars"></div><div class="planet"></div>
 <header class="titleTop"><div>CHODEUNG US <span style="color:#6f8da8">/</span> LOCAL EDITION</div><div class="online"><i></i> SYSTEM ONLINE</div></header>
