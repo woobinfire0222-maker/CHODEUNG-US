@@ -109,7 +109,7 @@ test('three real browsers can enter a room and start the same online match',{tim
  await delay(400);
  const after=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),guestAId);
  const hostAfter=await host.evaluate(id=>window.__CHODEUNG_TEST__.players.find(player=>player.id===id),hostId);
- assert.ok(after.x<before.x-15,'guest movement must reach the host simulation');
- assert.ok(hostAfter.x>hostBefore.x+15,'host movement must update locally');
+ assert.ok(after.x<before.x-15,'guest movement must be simulated by the online server and synchronized to host');
+ assert.ok(hostAfter.x>hostBefore.x+15,'host movement must be simulated by the online server too');
  assert.deepEqual(pageErrors,[],'browser pages have no uncaught JavaScript errors');
 });
