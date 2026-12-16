@@ -29,7 +29,7 @@ function remove(peer){
   }
   broadcast(r);
  }
- persist()
+ persist();sendRoomList()
 }
 const server=http.createServer((req,res)=>{
  let pathname='/';
