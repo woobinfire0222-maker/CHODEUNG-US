@@ -392,7 +392,7 @@ function moveWithCollision(a,dx,dy,rad=15){const length=Math.hypot(dx,dy);if(len
 function rayVisible(a,b){const d=dist(a,b),steps=Math.ceil(d/12);for(let i=1;i<steps;i++){const t=i/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;if(!onFloor(x,y)||BLOCKS.some(o=>inRect(x,y,o))||(game&&game.doorBlocks||[]).some(o=>inRect(x,y,o)))return false}return true}
 function nearestCell(x,y){let gx=clamp(Math.floor(x/CELL),0,COLS-1),gy=clamp(Math.floor(y/CELL),0,ROWS-1);if(game.walk[gy*COLS+gx])return{gx,gy};for(let r=1;r<12;r++)for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){if(Math.abs(xx)!==r&&Math.abs(yy)!==r)continue;let nx=gx+xx,ny=gy+yy;if(nx>=0&&ny>=0&&nx<COLS&&ny<ROWS&&game.walk[ny*COLS+nx])return{gx:nx,gy:ny}}return null}
 function buildWalk(){const a=new Uint8Array(COLS*ROWS);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(canMove(x*CELL+CELL/2,y*CELL+CELL/2,13))a[y*COLS+x]=1;return a}
-function rebuildWalk(){if(!game)return;game.walk=buildWalk();for(const actor of game.actors){actor.path=[];actor.pi=0;actor.target=null;actor.repath=0}}
+function rebuildWalk(){if(!game)return;game.walk=buildWalk();if(game.online&&game.onlineHost)window.CHODEUNG_ONLINE?.sendMap(Array.from(game.walk));for(const actor of game.actors){actor.path=[];actor.pi=0;actor.target=null;actor.repath=0}}
 class Heap{constructor(){this.a=[]}push(v){let a=this.a;a.push(v);let i=a.length-1;while(i){let p=(i-1)>>1;if(a[p].f<=v.f)break;a[i]=a[p];i=p}a[i]=v}pop(){let a=this.a;if(!a.length)return null;let root=a[0],last=a.pop();if(a.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=a.length)break;let m=r<a.length&&a[r].f<a[l].f?r:l;if(a[m].f>=last.f)break;a[i]=a[m];i=m}a[i]=last}return root}}
 function pathfind(from,to){const s=nearestCell(from.x,from.y),g=nearestCell(to.x,to.y);if(!s||!g)return[];const id=(x,y)=>y*COLS+x,start=id(s.gx,s.gy),goal=id(g.gx,g.gy);if(start===goal)return[{x:g.gx*CELL+CELL/2,y:g.gy*CELL+CELL/2}];const open=new Heap(),came=new Int32Array(COLS*ROWS);came.fill(-1);const cost=new Float32Array(COLS*ROWS);cost.fill(Infinity);const closed=new Uint8Array(COLS*ROWS);cost[start]=0;open.push({id:start,x:s.gx,y:s.gy,g:0,f:Math.hypot(g.gx-s.gx,g.gy-s.gy)});let found=false,limit=0;const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 while(open.a.length&&limit++<5200){const cur=open.pop();if(closed[cur.id])continue;closed[cur.id]=1;if(cur.id===goal){found=true;break}for(const[dx,dy]of dirs){const nx=cur.x+dx,ny=cur.y+dy;if(nx<0||ny<0||nx>=COLS||ny>=ROWS)continue;const ni=id(nx,ny);if(!game.walk[ni]||closed[ni])continue;if(dx&&dy&&(!game.walk[id(cur.x+dx,cur.y)]||!game.walk[id(cur.x,cur.y+dy)]))continue;const ng=cur.g+(dx&&dy?1.414:1);if(ng<cost[ni]){cost[ni]=ng;came[ni]=cur.id;open.push({id:ni,x:nx,y:ny,g:ng,f:ng+Math.hypot(g.gx-nx,g.gy-ny)})}}}
@@ -775,7 +775,7 @@ function scaleView(){return Math.min(1280/1920,720/1080)*1.34}
 function render(){
  if(!game)return;ctx.clearRect(0,0,1280,720);const z=scaleView();
  ctx.save();ctx.translate(640,360);ctx.scale(z,z);ctx.translate(-cam.x,-cam.y);drawWorld();ctx.restore();
- if(!game.player.ghost){
+ if(!game.player.ghost&&game.role!=='impostor'){
   if(game.time-fanTimer>.25||!fanCache){fanCache=rayFan();fanTimer=game.time}
   colorFrameCtx.clearRect(0,0,1280,720);colorFrameCtx.drawImage(canvas,0,0);
   ctx.save();ctx.filter='grayscale(1) saturate(0) contrast(1.02) brightness(.88)';ctx.drawImage(colorFrame,0,0);ctx.restore();
@@ -869,10 +869,10 @@ function drawVent(v){
 
 function drawBody(a){ctx.save();ctx.translate(a.bodyX??a.x,a.bodyY??a.y);ctx.rotate(-.65);ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,13,30,11,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=a.color;ctx.beginPath();ctx.roundRect(-27,-12,49,27,12);ctx.fill();ctx.strokeStyle='#071827';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#c8f1fc';ctx.beginPath();ctx.roundRect(4,-10,25,16,8);ctx.fill();ctx.stroke();ctx.strokeStyle='#f1f0e7';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-18,5);ctx.lineTo(-5,13);ctx.lineTo(4,5);ctx.lineTo(15,13);ctx.stroke();ctx.lineWidth=3;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-8+i*6,9);ctx.lineTo(-10+i*6,17);ctx.stroke()}ctx.restore()}
 function drawGhost(a){ctx.save();ctx.globalAlpha=.48;ctx.translate(a.x,a.y+Math.sin(game.time*3+a.id)*5);ctx.fillStyle='#a8f0ef';ctx.beginPath();ctx.ellipse(0,0,18,25,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e7ffff';ctx.beginPath();ctx.ellipse(3,-7,9,6,0,0,Math.PI*2);ctx.fill();ctx.restore()}
-function rayFan(){const a=game.player,rad=game.sabotage?.type==='lights'?cfg.vision*.38:cfg.vision,points=[];for(let i=0;i<72;i++){const ang=i*Math.PI*2/72,dx=Math.cos(ang),dy=Math.sin(ang);let d=0;for(;d<rad;d+=32){const x=a.x+dx*d,y=a.y+dy*d;if(!onFloor(x,y)||BLOCKS.some(b=>inRect(x,y,b))||(game&&game.doorBlocks||[]).some(b=>inRect(x,y,b)))break}points.push({x:a.x+dx*Math.max(0,d-9),y:a.y+dy*Math.max(0,d-9)})}return{points,rad}}
+function rayFan(){const a=game.player,rad=game.sabotage?.type==='lights'&&game.role!=='impostor'?cfg.vision*.38:cfg.vision,points=[];for(let i=0;i<72;i++){const ang=i*Math.PI*2/72,dx=Math.cos(ang),dy=Math.sin(ang);let d=0;for(;d<rad;d+=32){const x=a.x+dx*d,y=a.y+dy*d;if(!onFloor(x,y)||BLOCKS.some(b=>inRect(x,y,b))||(game&&game.doorBlocks||[]).some(b=>inRect(x,y,b)))break}points.push({x:a.x+dx*Math.max(0,d-9),y:a.y+dy*Math.max(0,d-9)})}return{points,rad}}
 let fanCache=null,fanTimer=0;
 function drawFog(z){
-  if(game.player.ghost||!game.sabotage||game.sabotage.type!=='lights')return;
+  if(game.player.ghost||game.role==='impostor'||!game.sabotage||game.sabotage.type!=='lights')return;
   const p=game.player,px=640+(p.x-cam.x)*z,py=360+(p.y-cam.y)*z;
   const radius=Math.max(430,cfg.vision*.72)*z;
   ctx.save();
@@ -930,7 +930,7 @@ function travelVent(id){
  if(!vented||!ventHere||game.player.ventTravel)return;
  const dest=VENTS.find(v=>v.id===id);if(!dest||!ventHere.links.includes(id))return;
  const from=ventHere,d=Math.hypot(dest.x-from.x,dest.y-from.y);
- game.player.ventTravel={fromId:from.id,toId:dest.id,fromX:game.player.x,fromY:game.player.y,toX:dest.x,toY:dest.y,progress:0,duration:Math.max(.55,d/510)};
+ game.player.ventTravel={fromId:from.id,toId:dest.id,fromX:game.player.x,fromY:game.player.y,toX:dest.x,toY:dest.y,progress:0,duration:Math.max(.22,d/1000)};
  positionVentArrows();sound(300,.07,'triangle',.04);
 }
 function moveVentDirection(key){
